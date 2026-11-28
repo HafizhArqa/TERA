@@ -347,7 +347,7 @@ class Unit extends Model
     public function scopePublik($query, ?Pelanggan $activePelanggan = null)
     {
         return $query->where(function ($q) {
-            $q->where('is_internal', 0)->orWhereNull('is_internal');
+            $q->where('is_internal', false)->orWhereNull('is_internal');
         })->where(function ($q) {
             $q->whereNull('kategori')
               ->orWhere(function ($sub) {
@@ -368,7 +368,7 @@ class Unit extends Model
     public function scopeKhususAdmin($query)
     {
         return $query->where(function ($q) {
-            $q->where('is_internal', 1)
+            $q->where('is_internal', true)
               ->orWhere('kategori', 'like', '%adendum%')
               ->orWhere('kategori', 'like', '%addendum%')
               ->orWhere('nama_unit', 'like', '%[SE %')

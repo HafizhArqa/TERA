@@ -9,15 +9,23 @@ return new class extends Migration
 {
     private function hasIndex(string $table, string $indexName): bool
     {
-        if (DB::getDriverName() !== 'mysql') {
-            return false;
+        $driver = DB::getDriverName();
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
+            $db = DB::getDatabaseName();
+            $row = DB::selectOne(
+                'SELECT COUNT(*) AS cnt FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?',
+                [$db, $table, $indexName]
+            );
+            return ((int) ($row->cnt ?? 0)) > 0;
         }
-        $db = DB::getDatabaseName();
-        $row = DB::selectOne(
-            'SELECT COUNT(*) AS cnt FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?',
-            [$db, $table, $indexName]
-        );
-        return ((int) ($row->cnt ?? 0)) > 0;
+        if ($driver === 'pgsql') {
+            $row = DB::selectOne(
+                'SELECT COUNT(*) AS cnt FROM pg_indexes WHERE schemaname = current_schema() AND tablename = ? AND indexname = ?',
+                [$table, $indexName]
+            );
+            return ((int) ($row->cnt ?? 0)) > 0;
+        }
+        return false;
     }
 
     public function up(): void

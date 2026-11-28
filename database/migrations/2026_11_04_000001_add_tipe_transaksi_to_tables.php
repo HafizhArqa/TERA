@@ -58,6 +58,9 @@ return new class extends Migration
         if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             DB::statement("ALTER TABLE `pembayaran_invoice` MODIFY `tipe` VARCHAR(50) NOT NULL DEFAULT 'Bulanan'");
         } else {
+            if (DB::getDriverName() === 'pgsql') {
+                DB::statement('ALTER TABLE pembayaran_invoice DROP CONSTRAINT IF EXISTS pembayaran_invoice_tipe_check');
+            }
             Schema::table('pembayaran_invoice', function (Blueprint $table) {
                 $table->string('tipe', 50)->default('Bulanan')->change();
             });

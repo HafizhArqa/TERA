@@ -14,30 +14,51 @@ return new class extends Migration
 
     private function hasIndex(string $table, string $indexName): bool
     {
-        if (!$this->isMysql()) {
-            return false;
+        if ($this->isMysql()) {
+            $row = DB::selectOne(
+                'SELECT COUNT(*) AS cnt FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?',
+                [$table, $indexName]
+            );
+            return ((int) ($row->cnt ?? 0)) > 0;
         }
-        $row = DB::selectOne(
-            'SELECT COUNT(*) AS cnt FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?',
-            [$table, $indexName]
-        );
-        return ((int) ($row->cnt ?? 0)) > 0;
+        if (DB::getDriverName() === 'pgsql') {
+            $row = DB::selectOne(
+                'SELECT COUNT(*) AS cnt FROM pg_indexes WHERE schemaname = current_schema() AND tablename = ? AND indexname = ?',
+                [$table, $indexName]
+            );
+            return ((int) ($row->cnt ?? 0)) > 0;
+        }
+        return false;
     }
 
     private function hasForeignKey(string $table, string $constraintName): bool
     {
-        if (!$this->isMysql()) {
-            return false;
+        if ($this->isMysql()) {
+            $row = DB::selectOne(
+                "SELECT COUNT(*) AS cnt FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND CONSTRAINT_NAME = ? AND CONSTRAINT_TYPE = 'FOREIGN KEY'",
+                [$table, $constraintName]
+            );
+            return ((int) ($row->cnt ?? 0)) > 0;
         }
-        $row = DB::selectOne(
-            "SELECT COUNT(*) AS cnt FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND CONSTRAINT_NAME = ? AND CONSTRAINT_TYPE = 'FOREIGN KEY'",
-            [$table, $constraintName]
-        );
-        return ((int) ($row->cnt ?? 0)) > 0;
+        if (DB::getDriverName() === 'pgsql') {
+            $row = DB::selectOne(
+                "SELECT COUNT(*) AS cnt FROM information_schema.table_constraints WHERE table_schema = current_schema() AND table_name = ? AND constraint_name = ? AND constraint_type = 'FOREIGN KEY'",
+                [$table, $constraintName]
+            );
+            return ((int) ($row->cnt ?? 0)) > 0;
+        }
+        return false;
     }
 
     public function up(): void
     {
+        // 0. Hapus SQL View legacy v_unit_tersedia SEBELUM alter kolom unit.nama_unit (wajib untuk PostgreSQL & MySQL)
+        if ($this->isMysql()) {
+            DB::statement('DROP VIEW IF EXISTS `v_unit_tersedia`');
+        } elseif (DB::getDriverName() === 'pgsql') {
+            DB::statement('DROP VIEW IF EXISTS v_unit_tersedia');
+        }
+
         // 1. Pastikan ukuran kolom & tipe data unsigned konsisten antara migrasi fresh dan database produksi
         if (Schema::hasTable('unit')) {
             DB::table('unit')->where('stok', '<', 0)->update(['stok' => 0]);

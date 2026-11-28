@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use App\Models\KontrakSewa;
 use App\Models\RentalRequest;
@@ -32,6 +33,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->environment('production') && str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
         Gate::policy(RentalRequest::class, RentalRequestPolicy::class);
         Gate::policy(KontrakSewa::class, KontrakSewaPolicy::class);
         Gate::define('access-admin', fn (User $user): bool => strtolower((string) $user->role) === 'admin');

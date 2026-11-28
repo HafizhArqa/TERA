@@ -11,11 +11,12 @@
     },
     "routes": [
         {
-            "src": "/(.*\\.php|\\.htaccess)$",
-            "dest": "/api/index.php"
+            "src": "/(css|images|build)/(.*)",
+            "dest": "/$1/$2"
         },
         {
-            "handle": "filesystem"
+            "src": "/(favicon\\.ico|robots\\.txt)",
+            "dest": "/$1"
         },
         {
             "src": "/(.*)",
@@ -23,4 +24,3 @@
         }
     ]
 }
-

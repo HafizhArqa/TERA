@@ -1,0 +1,306 @@
+/**
+ * TERA Admin — Monitoring Angsuran & Piutang Sewa Stylesheet
+ * Visual Design: Harmonized with Kelola Data Unit, Pelanggan Korporat, and Dashboard
+ */
+
+/* ── KPI Summary Cards Color Variants (Clean Flat Cards Without Top Lines) ── */
+.kpi-icon-success { background-color: #16a34a !important; color: #ffffff !important; }
+.kpi-icon-warning { background-color: #ffc107 !important; color: #0f172a !important; }
+.kpi-icon-danger { background-color: #dc2626 !important; color: #ffffff !important; }
+
+.kpi-badge-success,
+.kpi-badge-warning,
+.kpi-badge-danger {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: #64748b !important;
+    border: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* ── Category / Status Tab Buttons (Identical to Pelanggan & Units) ── */
+.category-tab-btn {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 0.42rem 0.95rem;
+    border-radius: 9999px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    text-decoration: none;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    flex-shrink: 0;
+}
+
+.category-tab-btn i {
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.category-tab-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+}
+
+.category-tab-btn.active {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #2563eb !important;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28) !important;
+    transform: translateY(-1px);
+}
+
+.category-tab-btn.active i {
+    color: #ffffff !important;
+}
+
+/* ── Spaced Floating Table Rows ── */
+.angsuran-table-container {
+    background-color: #f8fafc;
+    padding: 0.85rem 1rem 1rem 1rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.angsuran-table {
+    margin-bottom: 0;
+    border-collapse: separate !important;
+    border-spacing: 0 10px !important;
+    width: 100%;
+}
+
+.angsuran-table thead th {
+    font-size: 0.73rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
+    color: #64748b;
+    padding: 0.5rem 1rem !important;
+    background: transparent !important;
+    border: none !important;
+    white-space: nowrap;
+}
+
+.angsuran-table tbody tr {
+    background-color: #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    border-radius: 12px;
+    transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.angsuran-table tbody tr:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.09);
+}
+
+.angsuran-table tbody tr.row-overdue {
+    background-color: #fffafa;
+}
+
+.angsuran-table tbody tr.row-overdue td {
+    border-top: 1px solid #fee2e2 !important;
+    border-bottom: 1px solid #fee2e2 !important;
+}
+
+.angsuran-table tbody tr.row-overdue td:first-child {
+    border-left: 1px solid #fecaca !important;
+}
+
+.angsuran-table tbody td {
+    padding: 1.1rem 1rem !important;
+    vertical-align: middle;
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    font-size: 0.865rem;
+}
+
+.angsuran-table tbody td:first-child {
+    border-left: 1px solid #e2e8f0 !important;
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+}
+
+.angsuran-table tbody td:last-child {
+    border-right: 1px solid #e2e8f0 !important;
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+.angsuran-table tbody tr:hover td {
+    border-color: #cbd5e1 !important;
+}
+
+/* ── Universal Icon Spacing Guarantee in Table ── */
+.angsuran-table i,
+.angsuran-table svg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.angsuran-table .badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.35rem !important;
+}
+
+.angsuran-table .badge > i:first-child:not(:only-child) {
+    margin-right: 0 !important;
+}
+
+.angsuran-table .badge i {
+    flex-shrink: 0 !important;
+    line-height: 1 !important;
+}
+
+.overdue-pill-compact {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.25rem !important;
+    padding: 0.22rem 0.55rem !important;
+    font-size: 0.72rem !important;
+    line-height: 1.2 !important;
+    border-radius: 9999px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+}
+
+/* ── Avatar Initial Chip ── */
+.client-avatar-chip {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #00174B;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    letter-spacing: -0.02em;
+}
+
+/* ── Compact Standard Action Buttons ── */
+.action-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 0.88rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    flex-shrink: 0;
+    text-decoration: none !important;
+}
+
+.action-btn i {
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.action-btn-detail { color: #2563eb; }
+.action-btn-detail:hover { background: #2563eb; color: #fff; border-color: #2563eb; box-shadow: 0 4px 10px rgba(37,99,235,0.28); }
+
+.action-btn-edit { color: #d97706; }
+.action-btn-edit:hover { background: #f59e0b; color: #fff; border-color: #f59e0b; box-shadow: 0 4px 10px rgba(245,158,11,0.28); }
+
+.action-btn-delete { color: #dc2626; }
+.action-btn-delete:hover { background: #dc2626; color: #fff; border-color: #dc2626; box-shadow: 0 4px 10px rgba(220,38,38,0.28); }
+
+.action-btn-notif { color: #dc2626; background: #fff5f5; border-color: #fecaca; }
+.action-btn-notif:hover { background: #dc2626; color: #fff; border-color: #dc2626; box-shadow: 0 4px 10px rgba(220,38,38,0.28); }
+
+.action-btn-info { color: #0284c7; background: #ffffff; border-color: #bae6fd; }
+.action-btn-info:hover { background: #0284c7; color: #fff; border-color: #0284c7; box-shadow: 0 4px 10px rgba(2,132,199,0.28); }
+
+.action-btn-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    background-color: #2563eb;
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #ffffff;
+    pointer-events: none;
+}
+
+/* ── Tipe Tagihan Badges ── */
+.badge-tipe-bulanan {
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+.badge-tipe-otc {
+    background-color: #ffffff;
+    color: #854d0e;
+    border: 1.5px solid #eab308;
+}
+.badge-tipe-pelunasan {
+    background-color: #f0fdf4;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+.badge-tipe-termin {
+    background-color: #faf5ff;
+    color: #7e22ce;
+    border: 1px solid #e9d5ff;
+}
+
+/* ── Status Dot Pill ── */
+.status-dot-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.45rem !important;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.35rem 0.85rem;
+    border-radius: 9999px;
+    white-space: nowrap;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}

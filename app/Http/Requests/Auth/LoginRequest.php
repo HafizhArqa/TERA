@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -38,8 +40,8 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'login.required' => 'Email atau Username wajib diisi.',
-            'password.required' => 'Password wajib diisi.',
+            'login.required' => 'Email address or username is required.',
+            'password.required' => 'Password is required.',
         ];
     }
 
@@ -52,21 +54,47 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $login = $this->input('login');
-        $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $login = trim((string) $this->input('login'));
+        $loginLower = strtolower($login);
+        $isEmail = filter_var($login, FILTER_VALIDATE_EMAIL) !== false;
 
-        $credentials = [
-            $field => $login,
-            'password' => $this->input('password'),
-        ];
+        // 1. Cek terlebih dahulu apakah email/username terdaftar di database (case-insensitive)
+        $user = $isEmail
+            ? User::whereRaw('LOWER(email) = ?', [$loginLower])->first()
+            : User::whereRaw('LOWER(username) = ?', [$loginLower])
+                ->orWhereRaw('LOWER(email) = ?', [$loginLower])
+                ->first();
 
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        if (! $user) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'login' => 'Username atau password salah.',
+                'login' => $isEmail
+                    ? "Email address \"{$login}\" is not registered in TERA. Please create an account first."
+                    : "Username \"{$login}\" is not registered in TERA.",
             ]);
         }
+
+        // 2. Validasi password akun yang ditemukan
+        if (! Hash::check((string) $this->input('password'), (string) $user->password)) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'password' => 'The password you entered is incorrect. Please check and try again.',
+            ]);
+        }
+
+        // 3. Cek apakah akun pelanggan sedang dinonaktifkan (Suspend) oleh Admin
+        if (strtolower((string) $user->role) === 'pelanggan') {
+            $pelanggans = \App\Models\Pelanggan::where('id_user', $user->id_user)->get();
+            if ($pelanggans->isNotEmpty() && $pelanggans->every(fn ($p) => strtolower((string) $p->status_aktif) !== 'aktif')) {
+                throw ValidationException::withMessages([
+                    'login' => 'Your client account is currently deactivated by the Administrator. Please contact support.',
+                ]);
+            }
+        }
+
+        Auth::login($user, $this->boolean('remember'));
 
         RateLimiter::clear($this->throttleKey());
     }

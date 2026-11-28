@@ -1,29 +1,39 @@
 @extends('layouts.auth')
 
+@section('title', 'Reset Password')
+
 @section('content')
-    <div class="text-center mb-4">
-        <div class="brand-logo-text">TERA</div>
-        <div class="brand-subtitle">Telecommunication Equipment Rental Application</div>
-    </div>
+    @include('auth.partials.brand-header')
     
 <div class="auth-card">
     <!-- Brand Header -->
 
 
     <!-- Card Title -->
-    <div class="mb-4">
+    <div class="auth-card-head">
+        <span class="auth-head-icon" aria-hidden="true">
+            <i class="bi bi-shield-lock-fill"></i>
+        </span>
         <h1 class="auth-title">Reset Password</h1>
         <p class="auth-description mb-0">
             Please enter your new password to secure your account.
         </p>
     </div>
+    <hr class="auth-card-divider" aria-hidden="true">
 
     <!-- Error Alert -->
     @if ($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2 flex-shrink-0"></i>
-            <div class="small">{{ $errors->first() }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div class="alert fade show auth-alert auth-alert-danger" role="alert">
+            <span class="auth-alert-icon" aria-hidden="true">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </span>
+            <div class="auth-alert-body">
+                <div class="auth-alert-title">Password Reset Failed</div>
+                <div class="auth-alert-text">{{ $errors->first() }}</div>
+            </div>
+            <button type="button" class="auth-alert-close" data-bs-dismiss="alert" aria-label="Close">
+                <i class="bi bi-x-lg"></i>
+            </button>
         </div>
     @endif
 
@@ -42,7 +52,7 @@
                 id="email" 
                 name="email" 
                 class="form-control @error('email') is-invalid @enderror" 
-                value="{{ old('email', $request->email) }}" 
+                value="{{ old('email', $resolvedEmail ?? $request->query('email', session('password_reset_email'))) }}" 
                 required 
                 readonly
             >
@@ -60,10 +70,9 @@
                     id="password" 
                     name="password" 
                     class="form-control @error('password') is-invalid @enderror" 
-                    placeholder="Minimal 8 karakter" 
+                    placeholder="Minimum 8 characters" 
                     required 
                     autocomplete="new-password"
-                    style="padding-right: 40px;"
                 >
                 <button type="button" class="password-toggle-btn" onclick="togglePassword('password', 'password-toggle-icon')" tabindex="-1" aria-label="Toggle password visibility">
                     <i id="password-toggle-icon" class="bi bi-eye"></i>
@@ -83,10 +92,9 @@
                     id="password_confirmation" 
                     name="password_confirmation" 
                     class="form-control @error('password_confirmation') is-invalid @enderror" 
-                    placeholder="Ulangi kata sandi baru" 
+                    placeholder="Re-enter your new password" 
                     required 
                     autocomplete="new-password"
-                    style="padding-right: 40px;"
                 >
                 <button type="button" class="password-toggle-btn" onclick="togglePassword('password_confirmation', 'password-confirm-toggle-icon')" tabindex="-1" aria-label="Toggle password confirmation visibility">
                     <i id="password-confirm-toggle-icon" class="bi bi-eye"></i>

@@ -28,10 +28,16 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $user = $request->user();
+        // Bersihkan konteks klien/keranjang dari sesi login sebelumnya agar data antar-akun tidak tercampur
+        $request->session()->forget([
+            'url.intended',
+            'client_active_pelanggan_id',
+            'client_active_user_id',
+            'cart',
+            'cart_durasi_default',
+        ]);
 
-        //req role url
-        $request->session()->forget('url.intended');
+        $user = $request->user();
 
         if (strtolower($user->role) === 'admin') {
             return redirect()->route('admin.dashboard');
@@ -42,19 +48,19 @@ class AuthenticatedSessionController extends Controller
 
     /**
      * Destroy an authenticated session.
-     * Urutan logout → flush → invalidate → regenerateToken → redirect
-     * "expired" thingy setelah logout.
+     * Urutan logout → invalidate → regenerateToken → redirect ke halaman login utama dengan notifikasi bersih.
      */
     public function destroy(Request $request): RedirectResponse
     {
         Auth::guard('web')->logout();
 
-        $request->session()->flush();
-
         $request->session()->invalidate();
 
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('status', 'Anda telah berhasil keluar dari sistem.');
+        return redirect()->route('login')
+            ->with('status_title', 'Logged Out')
+            ->with('status_icon', 'bi-box-arrow-right')
+            ->with('status', 'You have been logged out of TERA. Please log in again to continue.');
     }
 }

@@ -46,7 +46,7 @@
             <div class="brand-sub">Telecommunication Equipment Rental Application</div>
         </div>
         <div class="body">
-            <div class="greeting">👋 Selamat Datang, {{ $nama }}!</div>
+            <div class="greeting">Selamat Datang, {{ $nama }}!</div>
             <p class="desc">
                 Terima kasih telah mendaftar di <strong>TERA System</strong>.
                 Gunakan kode OTP berikut untuk memverifikasi email Anda dan mengaktifkan akun Anda.
@@ -54,10 +54,10 @@
             <div class="otp-container">
                 <div class="otp-label">Kode Verifikasi OTP</div>
                 <div class="otp-code">{{ $otp }}</div>
-                <div class="otp-expiry">⏱ Kode berlaku selama <strong>10 menit</strong></div>
+                <div class="otp-expiry">Kode berlaku selama <strong>10 menit</strong></div>
             </div>
             <div class="warning-box">
-                ⚠️ <strong>Jangan bagikan kode ini</strong> kepada siapapun.
+                <strong>Peringatan Keamanan:</strong> Jangan bagikan kode ini kepada siapapun.
                 Jika Anda tidak mendaftar di TERA, abaikan email ini.
             </div>
             <hr class="divider">

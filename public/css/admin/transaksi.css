@@ -1,0 +1,670 @@
+/**
+ * TERA Admin — Transaksi Sewa & Monitoring Angsuran
+ * Visual Design Harmonized with Kelola Data Unit, Pelanggan, and Dashboard
+ */
+
+/* ── Main Nav Segmented Tabs (Full-Width Ujung ke Ujung) ── */
+.transaksi-main-nav {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 5px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    gap: 6px;
+}
+
+.nav-tab-pill {
+    display: inline-flex;
+    flex: 1 1 0;
+    justify-content: center;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 9px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #475569;
+    text-decoration: none;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    text-align: center;
+}
+
+.nav-tab-pill:hover {
+    color: #0f172a;
+    background-color: #f8fafc;
+}
+
+.nav-tab-pill.active {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
+}
+
+.nav-tab-pill.active i {
+    color: #ffffff !important;
+}
+
+/* ── Category / Status Tab Buttons ── */
+.category-tab-btn {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 0.4rem 0.95rem;
+    border-radius: 9999px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    text-decoration: none;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.4rem !important;
+    flex-shrink: 0;
+}
+
+.category-tab-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+}
+
+.category-tab-btn.active {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #2563eb !important;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28) !important;
+    transform: translateY(-1px);
+}
+
+.category-tab-btn.active i {
+    color: #ffffff !important;
+}
+
+/* ── Spaced Floating Table Rows ── */
+.pelanggan-table-container {
+    background-color: #f8fafc;
+    padding: 0.85rem 1rem 1rem 1rem;
+    overflow-x: auto;
+}
+
+.pelanggan-table {
+    margin-bottom: 0;
+    border-collapse: separate !important;
+    border-spacing: 0 10px !important;
+    width: 100%;
+}
+
+.pelanggan-table thead th {
+    font-size: 0.73rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
+    color: #64748b;
+    padding: 0.5rem 1.15rem !important;
+    background: transparent !important;
+    border: none !important;
+    white-space: nowrap;
+}
+
+.pelanggan-table tbody tr {
+    background-color: #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    border-radius: 12px;
+    transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pelanggan-table tbody tr:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.09);
+}
+
+.pelanggan-table tbody td {
+    padding: 1.1rem 1rem !important;
+    vertical-align: middle;
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    font-size: 0.865rem;
+}
+
+.pelanggan-table tbody td:first-child {
+    border-left: 1px solid #e2e8f0 !important;
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+}
+
+.pelanggan-table tbody td:last-child {
+    border-right: 1px solid #e2e8f0 !important;
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+.pelanggan-table tbody tr:hover td {
+    border-color: #cbd5e1 !important;
+}
+
+/* ── Action Buttons ── */
+.action-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 0.88rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    flex-shrink: 0;
+    text-decoration: none;
+}
+
+.action-btn i {
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.action-btn-project { color: #2563eb; }
+.action-btn-project:hover { background: #2563eb; color: #fff; border-color: #2563eb; box-shadow: 0 4px 10px rgba(37,99,235,0.28); }
+
+.action-btn-pemenang { color: #059669; }
+.action-btn-pemenang:hover { background: #059669; color: #fff; border-color: #059669; box-shadow: 0 4px 10px rgba(5,150,105,0.28); }
+
+.action-btn-tolak { color: #e11d48; }
+.action-btn-tolak:hover { background: #e11d48; color: #fff; border-color: #e11d48; box-shadow: 0 4px 10px rgba(225,29,72,0.28); }
+
+.action-btn-detail { color: #0284c7; }
+.action-btn-detail:hover { background: #0284c7; color: #fff; border-color: #0284c7; box-shadow: 0 4px 10px rgba(2,132,199,0.28); }
+
+.action-btn-invoice { color: #16a34a; }
+.action-btn-invoice:hover { background: #16a34a; color: #fff; border-color: #16a34a; box-shadow: 0 4px 10px rgba(22,163,74,0.28); }
+
+.action-btn-edit { color: #d97706; }
+.action-btn-edit:hover { background: #f59e0b; color: #fff; border-color: #f59e0b; box-shadow: 0 4px 10px rgba(245,158,11,0.28); }
+
+.action-btn-delete { color: #dc2626; }
+.action-btn-delete:hover { background: #dc2626; color: #fff; border-color: #dc2626; box-shadow: 0 4px 10px rgba(220,38,38,0.28); }
+
+/* Status badge variants — Kontrak */
+.badge-kontrak-aktif    { background-color: #dcfce7; color: #15803d; }
+.badge-kontrak-menunggu { background-color: #fff7ed; color: #c2410c; }
+.badge-kontrak-berakhir { background-color: #f3f4f6; color: #6b7280; }
+.badge-kontrak-dibatalkan { background-color: #fee2e2; color: #b91c1c; }
+
+/* Status badge variants — Invoice/Angsuran */
+.badge-inv-lunas    { background-color: #dcfce7; color: #15803d; }
+.badge-inv-menunggu { background-color: #fef9c3; color: #92400e; }
+.badge-inv-terlambat { background-color: #fee2e2; color: #b91c1c; }
+.badge-inv-sebagian { background-color: #fff7ed; color: #c2410c; }
+
+/* Badge base size (applied alongside badge-* classes) */
+.badge-kontrak-aktif,
+.badge-kontrak-menunggu,
+.badge-kontrak-berakhir,
+.badge-kontrak-dibatalkan,
+.badge-inv-lunas,
+.badge-inv-menunggu,
+.badge-inv-terlambat,
+.badge-inv-sebagian {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    display: inline-block;
+    white-space: nowrap;
+}
+
+/* Nilai kontrak cell */
+.nilai-kontrak-cell {
+    font-weight: 700;
+    font-size: 0.875rem;
+    color: #15803d;
+    white-space: nowrap;
+}
+
+/* Nilai tagihan cell — merah jika terlambat */
+.nilai-tagihan-overdue {
+    font-weight: 700;
+    font-size: 0.875rem;
+    color: #dc2626;
+    white-space: nowrap;
+}
+
+/* Card container anti-overflow */
+.tera-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.875rem;
+    box-shadow: 0 1px 3px rgba(17,24,39,0.05);
+    overflow: hidden;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Summary sidebar containment (create form) */
+.summary-main-card { overflow: hidden; word-break: break-word; }
+
+.summary-main-card .d-flex.justify-content-between {
+    gap: 0.5rem;
+    align-items: flex-start;
+}
+
+.summary-main-card .d-flex.justify-content-between > span:first-child {
+    flex-shrink: 0;
+    max-width: 55%;
+}
+
+.summary-main-card .d-flex.justify-content-between > strong,
+.summary-main-card .d-flex.justify-content-between > span:last-child {
+    text-align: right;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+/* Text containment helpers */
+.text-cell-truncate {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 240px;
+}
+
+.text-cell-break {
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+/* ── Modal Modern System & Detail Sheet ── */
+.modal-modern .modal-content {
+    border: none !important;
+    border-radius: 1.15rem !important;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08) !important;
+    overflow: hidden !important;
+}
+
+.modal-modern .modal-header {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    padding: 1.25rem 1.75rem !important;
+}
+
+.modal-modern .modal-body {
+    padding: 1.5rem 1.75rem !important;
+    background-color: #f8fafc !important;
+}
+
+.modal-modern .modal-footer {
+    background-color: #ffffff !important;
+    border-top: 1px solid #f1f5f9 !important;
+    padding: 1.15rem 1.75rem !important;
+}
+
+/* ── Client Avatar Chip ── */
+.client-avatar-chip {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #00174B;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    letter-spacing: -0.02em;
+    box-shadow: 0 3px 8px rgba(0, 23, 75, 0.2);
+}
+
+/* ── Status Dot Pill System (Unified Across TERA) ── */
+.status-dot-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+    padding: 0.3rem 0.75rem !important;
+    border-radius: 9999px !important;
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+}
+
+.status-dot-pill i,
+.status-dot-pill svg {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+}
+
+.status-dot {
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.status-dot-pill.status-aktif,
+.status-dot-pill.status-lunas {
+    background-color: #f0fdf4 !important;
+    color: #15803d !important;
+    border: 1px solid #bbf7d0 !important;
+}
+
+.status-dot-pill.status-aktif .status-dot,
+.status-dot-pill.status-lunas .status-dot {
+    background-color: #16a34a !important;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2) !important;
+}
+
+.status-dot-pill.status-menunggu {
+    background-color: #ffffff !important;
+    color: #854d0e !important;
+    border: 1.5px solid #eab308 !important;
+    font-weight: 700;
+}
+
+.status-dot-pill.status-menunggu .status-dot {
+    background-color: #eab308 !important;
+    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.28) !important;
+}
+
+.status-dot-pill.status-berakhir {
+    background-color: #f8fafc !important;
+    color: #64748b !important;
+    border: 1px solid #e2e8f0 !important;
+}
+
+.status-dot-pill.status-berakhir .status-dot {
+    background-color: #94a3b8 !important;
+}
+
+.status-dot-pill.status-batal,
+.status-dot-pill.status-terlambat {
+    background-color: #fef2f2 !important;
+    color: #b91c1c !important;
+    border: 1px solid #fecaca !important;
+}
+
+.status-dot-pill.status-batal .status-dot,
+.status-dot-pill.status-terlambat .status-dot {
+    background-color: #dc2626 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2) !important;
+}
+
+/* ── Modal KPI Summary Metric Cards ── */
+.modal-kpi-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    padding: 1.15rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    height: 100%;
+}
+
+.modal-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+}
+
+.modal-kpi-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.modal-kpi-icon.icon-success { background-color: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+.modal-kpi-icon.icon-warning { background-color: #fef9c3; color: #854d0e; border: 1px solid #eab308; }
+.modal-kpi-icon.icon-primary { background-color: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+
+/* ── Badge Tipe Invoices in Modal ── */
+.badge-tipe-modal {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+    padding: 0.35rem 0.75rem !important;
+    border-radius: 9999px !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    border: 1px solid transparent !important;
+}
+
+.badge-tipe-modal i,
+.badge-tipe-modal svg {
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 0.82rem !important;
+}
+
+.badge-tipe-bulanan   { background-color: #eff6ff !important; color: #1d4ed8 !important; border-color: #bfdbfe !important; }
+.badge-tipe-otc       { background-color: #fff7ed !important; color: #c2410c !important; border-color: #fed7aa !important; }
+.badge-tipe-pelunasan { background-color: #f0fdf4 !important; color: #15803d !important; border-color: #bbf7d0 !important; }
+.badge-tipe-termin    { background-color: #f5f3ff !important; color: #6d28d9 !important; border-color: #ddd6fe !important; }
+
+/* ── Eye-Catching Modern Sheet Cards & Elements ── */
+.modal-sheet-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1.15rem !important;
+    padding: 1.65rem !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+.modal-sheet-card:hover {
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07) !important;
+}
+
+.modal-sheet-title {
+    font-size: 0.75rem !important;
+    font-weight: 750 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    color: #64748b !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+}
+
+.sheet-avatar {
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 14px !important;
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    font-size: 1.25rem !important;
+    font-weight: 800 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22) !important;
+    letter-spacing: 0.02em !important;
+    margin-right: 1.25rem !important;
+}
+
+.sheet-icon-box {
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 14px !important;
+    background-color: #0284c7 !important;
+    color: #ffffff !important;
+    font-size: 1.35rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.22) !important;
+    margin-right: 1.25rem !important;
+}
+
+.contact-action-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.55rem !important;
+    padding: 0.5rem 0.95rem !important;
+    border-radius: 10px !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+    color: #1e293b !important;
+}
+
+.contact-action-pill:hover {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+.contact-action-pill.pill-wa {
+    color: #15803d !important;
+    background: #f0fdf4 !important;
+    border-color: #bbf7d0 !important;
+}
+
+.contact-action-pill.pill-wa:hover {
+    background: #dcfce7 !important;
+    border-color: #86efac !important;
+    color: #14532d !important;
+}
+
+.contact-action-pill.pill-email {
+    color: #1d4ed8 !important;
+    background: #eff6ff !important;
+    border-color: #bfdbfe !important;
+}
+
+.contact-action-pill.pill-email:hover {
+    background: #dbeafe !important;
+    border-color: #93c5fd !important;
+    color: #1e40af !important;
+}
+
+.spec-metric-box {
+    background: #f8fafc !important;
+    border: 1px solid #eef2f6 !important;
+    border-radius: 12px !important;
+    padding: 0.85rem 1.05rem !important;
+    transition: all 0.18s ease !important;
+}
+
+.spec-metric-box:hover {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05) !important;
+}
+
+.spec-metric-label {
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+    color: #64748b !important;
+    margin-bottom: 0.35rem !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+}
+
+.spec-metric-val {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    line-height: 1.25 !important;
+}
+
+/* ── Universal Icon Spacing & Modal Typography Ergonomics ── */
+#detailTransaksiModal .modal-header,
+#kelolaInvoiceModal .modal-header {
+    padding: 1.25rem 1.85rem !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    background-color: #ffffff !important;
+}
+
+#detailTransaksiModal .modal-body,
+#kelolaInvoiceModal .modal-body {
+    padding: 1.85rem !important;
+    background-color: #f8fafc !important;
+}
+
+#detailTransaksiModal .modal-footer,
+#kelolaInvoiceModal .modal-footer {
+    padding: 1.15rem 1.85rem !important;
+    border-top: 1px solid #e2e8f0 !important;
+    background-color: #ffffff !important;
+}
+
+#detailTransaksiModal i.bi,
+#detailTransaksiModal svg,
+#kelolaInvoiceModal i.bi,
+#kelolaInvoiceModal svg {
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    margin-right: 0.65rem !important;
+}
+
+/* Standalone centered icon containers without trailing text */
+#detailTransaksiModal .sheet-avatar i.bi,
+#detailTransaksiModal .sheet-icon-box i.bi,
+#detailTransaksiModal .modal-kpi-icon i.bi,
+#detailTransaksiModal .kpi-icon-blue-solid i.bi,
+#kelolaInvoiceModal .modal-kpi-icon i.bi,
+#kelolaInvoiceModal .kpi-icon-blue-solid i.bi,
+#detailTransaksiModal .status-dot,
+#kelolaInvoiceModal .status-dot {
+    margin-right: 0 !important;
+}
+
+/* Extra spacing for contact action pills */
+.contact-action-pill {
+    margin-right: 0.5rem !important;
+    margin-bottom: 0.35rem !important;
+}
+
+#detailTransaksiModal table th,
+#detailTransaksiModal table td,
+#kelolaInvoiceModal table th,
+#kelolaInvoiceModal table td {
+    vertical-align: middle !important;
+}

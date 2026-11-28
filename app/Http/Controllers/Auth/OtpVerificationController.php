@@ -3,21 +3,26 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\VerifyOtpRequest;
 use App\Mail\OtpMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
 class OtpVerificationController extends Controller
 {
+    private const MAX_OTP_ATTEMPTS = 5;
+
     /**
      * Tampilkan form input OTP.
      */
     public function show(Request $request): View
     {
-        $email = $request->query('email') ?: session('otp_email', '');
+        $email = strtolower(trim((string) ($request->query('email') ?: session('otp_email', ''))));
         if ($email) {
             session(['otp_email' => $email]);
         }
@@ -30,27 +35,22 @@ class OtpVerificationController extends Controller
     /**
      * Verifikasi kode OTP yang diinput user.
      */
-    public function verify(Request $request): RedirectResponse
+    public function verify(VerifyOtpRequest $request): RedirectResponse
     {
-        $email = $request->input('email') ?: session('otp_email');
-        $request->merge(['email' => $email]);
-
-        $request->validate([
-            'email' => ['required', 'email'],
-            'otp'   => ['required', 'string', 'size:6'],
-        ]);
+        $validated = $request->validated();
+        $email = $validated['email'];
 
         $record = DB::table('password_otp_codes')
-            ->where('email', $request->email)
+            ->whereRaw('LOWER(email) = ?', [$email])
             ->where('type', 'password_reset')
-            ->where('otp', $request->otp)
+            ->orderByDesc('id')
             ->first();
 
         // OTP tidak ditemukan
         if (!$record) {
             return back()
                 ->withInput($request->only('email'))
-                ->withErrors(['otp' => 'Kode OTP tidak valid. Periksa kembali kode yang Anda masukkan.']);
+                ->withErrors(['otp' => 'Kode OTP tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.']);
         }
 
         // OTP expired
@@ -61,16 +61,46 @@ class OtpVerificationController extends Controller
                 ->withErrors(['otp' => 'Kode OTP sudah kedaluwarsa. Silakan minta kode baru.']);
         }
 
-        // OTP valid generate reset token Laravel
+        // Verifikasi hash OTP (dengan fallback kompatibilitas OTP lama 6 digit)
+        $inputOtp  = trim((string) $request->otp);
+        $storedOtp = (string) $record->otp;
+        $isOtpValid = strlen($storedOtp) > 10
+            ? Hash::check($inputOtp, $storedOtp)
+            : hash_equals($storedOtp, $inputOtp);
+
+        if (!$isOtpValid) {
+            $attempts = ((int) ($record->attempts ?? 0)) + 1;
+            if ($attempts >= self::MAX_OTP_ATTEMPTS) {
+                DB::table('password_otp_codes')->where('id', $record->id)->delete();
+                return redirect()->route('password.request')
+                    ->withErrors(['email' => 'Terlalu banyak percobaan OTP gagal. Demi keamanan, kode dibatalkan — silakan minta kode OTP baru.']);
+            }
+            DB::table('password_otp_codes')->where('id', $record->id)->update([
+                'attempts'   => $attempts,
+                'updated_at' => now(),
+            ]);
+            $sisa = self::MAX_OTP_ATTEMPTS - $attempts;
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['otp' => "Kode OTP tidak valid. Sisa percobaan: {$sisa} kali."]);
+        }
+
+        // OTP valid -> generate reset token Laravel & simpan fallback email agar aman walau halaman direfresh
+        $user = \App\Models\User::whereRaw('LOWER(email) = ?', [$email])->first();
+        if (!$user) {
+            DB::table('password_otp_codes')->where('id', $record->id)->delete();
+            return redirect()->route('password.request')
+                ->withErrors(['email' => 'Akun dengan email tersebut tidak ditemukan.']);
+        }
+
         DB::table('password_otp_codes')->where('id', $record->id)->delete();
         session()->forget('otp_email');
+        session(['password_reset_email' => $user->email]);
 
-        $token = app('auth.password.broker')->createToken(
-            \App\Models\User::where('email', $request->email)->firstOrFail()
-        );
+        $token = app('auth.password.broker')->createToken($user);
 
-        return redirect()->route('password.reset', ['token' => $token])
-            ->withInput(['email' => $request->email]);
+        return redirect()->route('password.reset', ['token' => $token, 'email' => $user->email])
+            ->withInput(['email' => $user->email]);
     }
 
     /**
@@ -84,22 +114,28 @@ class OtpVerificationController extends Controller
                 ->withErrors(['email' => 'Sesi verifikasi telah berakhir. Silakan masukkan email Anda kembali.']);
         }
 
-        $user = \App\Models\User::where('email', $email)->first();
+        $cleanEmail = strtolower(trim((string) $email));
+        $user = \App\Models\User::whereRaw('LOWER(email) = ?', [$cleanEmail])->first();
 
         if (!$user) {
             return redirect()->route('password.request')
-                ->withErrors(['email' => 'Email tidak ditemukan. Silakan coba lagi.']);
+                ->withErrors(['email' => "Alamat email \"{$cleanEmail}\" belum terdaftar di database TERA."]);
         }
+        $email = strtolower(trim((string) $user->email));
 
         // Generate OTP baru
-        $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        // Hapus OTP lama, simpan yang baru
-        DB::table('password_otp_codes')->where('email', $email)->delete();
+        // Hapus OTP reset password lama, simpan hash OTP baru
+        DB::table('password_otp_codes')
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->where('type', 'password_reset')
+            ->delete();
         DB::table('password_otp_codes')->insert([
             'email'      => $email,
             'type'       => 'password_reset',
-            'otp'        => $otp,
+            'otp'        => Hash::make($otp),
+            'attempts'   => 0,
             'payload'    => null,
             'expires_at' => now()->addMinutes(10),
             'created_at' => now(),
@@ -110,8 +146,9 @@ class OtpVerificationController extends Controller
 
         try {
             Mail::to($email)->send(new OtpMail($otp, $email));
-        } catch (\Exception $e) {
-            return back()->withErrors(['email' => 'Gagal mengirim ulang OTP: ' . $e->getMessage()]);
+        } catch (\Throwable $e) {
+            Log::error('Gagal mengirim ulang email OTP reset password', ['email' => $email, 'error' => $e->getMessage()]);
+            return back()->withErrors(['email' => 'Gagal mengirim ulang kode OTP. Silakan coba beberapa saat lagi atau hubungi Admin TERA.']);
         }
 
         return redirect()->route('otp.verify.form', ['email' => $email])

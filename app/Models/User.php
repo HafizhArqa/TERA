@@ -83,4 +83,20 @@ class User extends Authenticatable
     {
         return $this->attributes['id_user'] ?? $this->getKey();
     }
+
+    /**
+     * Relasi ke profil perusahaan pelanggan B2B.
+     */
+    public function pelanggan()
+    {
+        return $this->hasOne(Pelanggan::class, 'id_user', 'id_user');
+    }
+
+    /**
+     * Relasi ke permintaan sewa yang diajukan user.
+     */
+    public function rentalRequests()
+    {
+        return $this->hasMany(RentalRequest::class, 'id_user', 'id_user');
+    }
 }

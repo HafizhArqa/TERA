@@ -123,7 +123,7 @@
 
         <!-- Body -->
         <div class="body">
-            <div class="greeting">🔐 Reset Password</div>
+            <div class="greeting">Reset Password</div>
             <p class="desc">
                 Kami menerima permintaan reset password untuk akun yang terhubung dengan alamat email ini.
                 Gunakan kode OTP berikut untuk melanjutkan proses reset password Anda.
@@ -133,12 +133,12 @@
             <div class="otp-container">
                 <div class="otp-label">Kode Verifikasi OTP</div>
                 <div class="otp-code">{{ $otp }}</div>
-                <div class="otp-expiry">⏱ Kode berlaku selama <strong>10 menit</strong></div>
+                <div class="otp-expiry">Kode berlaku selama <strong>10 menit</strong></div>
             </div>
 
             <!-- Warning -->
             <div class="warning-box">
-                ⚠️ <strong>Jangan bagikan kode ini</strong> kepada siapapun, termasuk tim TERA.
+                <strong>Peringatan Keamanan:</strong> Jangan bagikan kode ini kepada siapapun, termasuk tim TERA.
                 Jika Anda tidak meminta reset password, abaikan email ini.
             </div>
 

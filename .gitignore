@@ -4,10 +4,12 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/logs/*.log
 /vendor
 .env
 .env.backup
 .env.production
+.env.testing
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml
@@ -17,3 +19,10 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+cookie.txt
+ref_full_dash.png
+/ScreenShot
+/docs
+*.sql
+*.bak
+*.tmp

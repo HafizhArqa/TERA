@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -21,7 +23,15 @@ class NewPasswordController extends Controller
      */
     public function create(Request $request): View
     {
-        return view('auth.reset-password', ['request' => $request]);
+        $resolvedEmail = $request->query('email') ?: session('password_reset_email', '');
+        if ($resolvedEmail !== '') {
+            session(['password_reset_email' => $resolvedEmail]);
+        }
+
+        return view('auth.reset-password', [
+            'request'       => $request,
+            'resolvedEmail' => $resolvedEmail,
+        ]);
     }
 
     /**
@@ -29,32 +39,36 @@ class NewPasswordController extends Controller
      *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(ResetPasswordRequest $request): RedirectResponse
     {
-        $request->validate([
-            'token' => ['required'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+        $request->validated();
 
-        // update pass to database, Otherwise it will parse the error and return the response.
+        // Simpan password baru ke database secara langsung & putus sesi lama pengguna
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user) use ($request) {
                 $user->forceFill([
-                    'password' => Hash::make($request->password),
+                    'password'       => Hash::make($request->password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                if (Schema::hasTable('sessions')) {
+                    DB::table('sessions')->where('user_id', $user->id_user)->delete();
+                }
 
                 event(new PasswordReset($user));
             }
         );
 
+        if ($status == Password::PASSWORD_RESET) {
+            session()->forget('password_reset_email');
+        }
+
         $messages = [
-            Password::PASSWORD_RESET => 'Kata sandi Anda berhasil diperbarui! Silakan masuk dengan kata sandi baru Anda.',
-            Password::INVALID_USER => 'Pengguna dengan email tersebut tidak ditemukan.',
-            Password::INVALID_TOKEN => 'Tautan atau token reset kata sandi ini tidak valid atau telah kedaluwarsa.',
-            Password::RESET_THROTTLED => 'Mohon tunggu beberapa saat sebelum mencoba kembali.',
+            Password::PASSWORD_RESET => 'Your password has been reset successfully! Please log in with your new password.',
+            Password::INVALID_USER => 'That email address is not registered in TERA.',
+            Password::INVALID_TOKEN => 'This password reset link or token is invalid or has expired.',
+            Password::RESET_THROTTLED => 'Please wait a moment before trying again.',
         ];
 
         return $status == Password::PASSWORD_RESET

@@ -1,0 +1,348 @@
+/**
+ * TERA Admin — Kelola Data Pelanggan Korporat
+ * Visual Design: Harmonized with Kelola Data Unit & Dashboard
+ */
+
+/* ── Category / Status Tab Buttons ── */
+.category-tab-btn {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 0.4rem 0.95rem;
+    border-radius: 9999px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    text-decoration: none;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.4rem !important;
+    flex-shrink: 0;
+}
+
+.category-tab-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+}
+
+.category-tab-btn.active {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #2563eb !important;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28) !important;
+    transform: translateY(-1px);
+}
+
+.category-tab-btn.active i {
+    color: #ffffff !important;
+}
+
+/* ── Spaced Floating Table Rows ── */
+.pelanggan-table-container {
+    background-color: #f8fafc;
+    padding: 0.85rem 1rem 1rem 1rem;
+    overflow-x: auto;
+}
+
+.pelanggan-table {
+    margin-bottom: 0;
+    border-collapse: separate !important;
+    border-spacing: 0 6px !important;
+    width: 100%;
+    min-width: 1120px;
+}
+
+.pelanggan-table thead th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
+    color: #64748b;
+    padding: 0.45rem 0.95rem !important;
+    background: transparent !important;
+    border: none !important;
+    white-space: nowrap;
+}
+
+.pelanggan-table tbody tr {
+    background-color: #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    border-radius: 10px;
+    transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pelanggan-table tbody tr:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.pelanggan-table tbody td {
+    padding: 0.65rem 0.85rem !important;
+    vertical-align: middle;
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    font-size: 0.82rem;
+}
+
+.pelanggan-table tbody td:first-child {
+    border-left: 1px solid #e2e8f0 !important;
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
+}
+
+.pelanggan-table tbody td:last-child {
+    border-right: 1px solid #e2e8f0 !important;
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+.pelanggan-table tbody tr:hover td {
+    border-color: #cbd5e1 !important;
+}
+
+/* ── Action Buttons ── */
+.action-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 0.82rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    flex-shrink: 0;
+}
+
+.action-btn i {
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.action-btn-detail { color: #2563eb; }
+.action-btn-detail:hover { background: #2563eb; color: #fff; border-color: #2563eb; box-shadow: 0 4px 10px rgba(37,99,235,0.28); }
+
+.action-btn-edit { color: #d97706; }
+.action-btn-edit:hover { background: #f59e0b; color: #fff; border-color: #f59e0b; box-shadow: 0 4px 10px rgba(245,158,11,0.28); }
+
+.action-btn-delete { color: #dc2626; }
+.action-btn-delete:hover { background: #dc2626; color: #fff; border-color: #dc2626; box-shadow: 0 4px 10px rgba(220,38,38,0.28); }
+
+.hover-primary:hover {
+    color: #2563eb !important;
+}
+
+/* ── Eye-Catching Modern Modal System ── */
+.modal-modern .modal-content {
+    border: none;
+    border-radius: 1.15rem;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+}
+
+.modal-modern .modal-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #f1f5f9;
+    padding: 1.25rem 1.75rem;
+}
+
+.modal-modern .modal-body {
+    padding: 1.5rem 1.75rem;
+    background-color: #f8fafc;
+}
+
+.modal-modern .modal-footer {
+    background-color: #ffffff;
+    border-top: 1px solid #f1f5f9;
+    padding: 1.15rem 1.75rem;
+}
+
+.modal-header-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Modal Form Section Grouping */
+.modal-form-section {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    padding: 1.15rem 1.25rem;
+    margin-bottom: 1.15rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.18s ease;
+}
+
+.modal-form-section:last-child {
+    margin-bottom: 0;
+}
+
+.modal-form-section:hover {
+    border-color: #cbd5e1;
+}
+
+.modal-section-title {
+    font-size: 0.775rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #475569;
+    margin-bottom: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.modal-section-title i {
+    font-size: 0.95rem;
+    color: #2563eb;
+}
+
+/* Modern Form Labels */
+.form-label-modern {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.form-label-modern .text-danger {
+    margin-left: 0.15rem;
+}
+
+/* Input Group Modern with Focus-Within Highlight */
+.input-group-modern {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    border-radius: 0.55rem;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.input-group-modern .input-group-text {
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-right: none;
+    color: #64748b;
+    font-size: 0.875rem;
+    padding: 0.5rem 0.85rem;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    transition: all 0.18s ease;
+}
+
+.input-group-modern .form-control,
+.input-group-modern .form-select {
+    border: 1px solid #cbd5e1;
+    border-left: none;
+    font-size: 0.875rem;
+    color: #0f172a;
+    padding: 0.5rem 0.85rem;
+    min-width: 0 !important;
+    background-color: #ffffff;
+    transition: all 0.18s ease;
+}
+
+.input-group-modern:focus-within {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.input-group-modern:focus-within .input-group-text {
+    border-color: #2563eb;
+    color: #2563eb;
+    background-color: #eff6ff;
+}
+
+.input-group-modern:focus-within .form-control,
+.input-group-modern:focus-within .form-select {
+    border-color: #2563eb;
+    outline: none;
+    box-shadow: none;
+}
+
+.input-group-modern textarea.form-control {
+    border-left: 1px solid #cbd5e1;
+}
+
+.input-group-modern:focus-within textarea.form-control {
+    border-left-color: #2563eb;
+}
+
+/* Detail Modal Specific Components */
+.detail-profile-hero {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    padding: 1.25rem;
+    margin-bottom: 1.15rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.detail-metric-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 0.85rem;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.detail-metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+}
+
+.detail-metric-card .label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.35rem;
+}
+
+.detail-metric-card .value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.detail-contact-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 0.85rem 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: all 0.18s ease;
+}
+
+.detail-contact-card:hover {
+    border-color: #cbd5e1;
+    background-color: #fafbfc;
+}

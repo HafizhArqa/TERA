@@ -1,10 +1,7 @@
 @extends('layouts.auth')
 
 @section('content')
- <div class="text-center mb-4">
-        <div class="brand-logo-text">TERA</div>
-        <div class="brand-subtitle">Telecommunication Equipment Rental Application</div>
-    </div>
+    @include('auth.partials.brand-header')
 <div class="auth-card">
     <!-- Brand Header -->
    
@@ -23,21 +20,18 @@
         </p>
     </div>
 
-    <!-- Session Status -->
-    @if (session('status'))
-        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-4" role="alert">
-            <i class="bi bi-check-circle-fill me-2 flex-shrink-0"></i>
-            <div class="small">{{ session('status') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
     <!-- Error Alert -->
     @if ($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2 flex-shrink-0"></i>
-            <div class="small">{{ $errors->first() }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div class="alert fade show auth-alert auth-alert-danger" role="alert">
+            <span class="auth-alert-icon" aria-hidden="true">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </span>
+            <div class="auth-alert-body">
+                <div class="auth-alert-text">{{ $errors->first() }}</div>
+            </div>
+            <button type="button" class="auth-alert-close" data-bs-dismiss="alert" aria-label="Tutup">
+                <i class="bi bi-x-lg"></i>
+            </button>
         </div>
     @endif
 

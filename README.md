@@ -1,66 +1,63 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# TERA — Telecommunication Equipment Rental Application
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**PT Utama Telekomindo (U-TEL)** — Platform B2B manajemen penyewaan perangkat telekomunikasi (Radio HT, Radio Rig/Base, Repeater VHF/UHF, Radio HF SSB), kontrak proyek, monitoring angsuran, jaminan SLA, dan laporan korporat berbasis **Laravel 11**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Modul Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Portal Admin (`/admin/*`)
+- **Dashboard Eksekutif**: Ringkasan KPI inventaris, kontrak aktif, arus kas, dan grafik tren 6 bulan.
+- **Kelola Data Unit**: Manajemen armada perangkat radio, stok multi-unit (`stok`, `stok_disewa`, `stok_terjual`), foto anti-crop, dan riwayat status otomatis.
+- **Kelola Pelanggan**: Manajemen mitra perusahaan B2B, legalitas NPWP, dan sinkronisasi akun portal.
+- **Transaksi Sewa & Detail Proyek (8 Tab)**: Alur lengkap pengajuan -> penawaran (OTC & harga sewa) -> kontrak -> instalasi -> faktur -> pembayaran -> addendum -> dokumen & pembongkaran.
+- **Monitoring Angsuran & Notifikasi Jatuh Tempo**: Verifikasi bukti transfer (`TRF-...`), pengingat otomatis via Email & WhatsApp.
+- **Monitoring & Otomatisasi SLA**: Kebijakan prioritas (`Kritis`, `Tinggi`, `Normal`, `Rendah`), kalkulasi otomatis persentase penalti SLA terhadap nilai kontrak & tagihan.
+- **Laporan Penyewaan & Pendapatan + Cetak PDF Korporat**: Ekspor laporan A4 bergaya dokumen resmi `U-tel | SALINAN TERKENDALI` (*Contract Expenditure Report* & *Exhibit C: Schedule of Rates and Compensation*).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Portal Klien / Pelanggan (`/pelanggan/*`)
+- **Dashboard Klien**: Highlight slider layanan, ringkasan KPI unit & kontrak aktif, dan perangkat siap sewa.
+- **Daftar Unit & Keranjang Sewa**: Pencarian/filter katalog, pengajuan **Kontrak Sewa (6–60 bulan)** atau **Beli Lepas**, estimasi biaya + info OTC, dan pratinjau WhatsApp.
+- **Tracking Angsuran**: Monitoring jatuh tempo, unggah bukti transfer dengan auto-generator kode `TRF-YYYYMMDD-XXXX`.
+- **Riwayat Transaksi & Layanan SLA Terintegrasi**: Detail tracking proyek 5 tahap, pengajuan addendum/perpanjangan, pelaporan gangguan/klaim garansi tukar unit 1×24 jam, serta rating penyelesaian teknisi.
+- **Profil Akun & Legalitas NPWP**: Validasi kelengkapan 4 data wajib B2B dan switcher multi-perusahaan terisolasi ketat per akun.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Instalasi Lokal
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```bash
+# 1. Clone repository & install dependency
+composer install
+npm install
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+# 2. Konfigurasi environment
+cp .env.example .env
+php artisan key:generate
 
-## Laravel Sponsors
+# 3. Migrasi database & seed data awal
+php artisan migrate --seed
+php artisan storage:link
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+# 4. Jalankan aplikasi
+php artisan serve
+```
 
-### Premium Partners
+## Pengujian Otomatis
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+```bash
+php artisan test
+```
 
-## Contributing
+## Keamanan & Arsitektur
+- **Autentikasi & OTP**: Bcrypt hashing (`12 rounds`), verifikasi OTP 6-digit ter-hash dengan proteksi brute-force & `throttle` rate limiting.
+- **Otorisasi & Anti-IDOR**: `RoleMiddleware` dengan validasi akun aktif real-time, isolasi multi-tenant per `id_user` / `id_pelanggan` via `ClientPortalService`, dan proteksi dokumen sensitif melalui `PrivateFileController` (disk `local` non-publik).
+- **HTTP Security Headers**: Diterapkan global melalui `SecurityHeadersMiddleware` & `public/.htaccess` (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS).
+- **Database Normalisasi (3NF)**: 41 foreign keys, 13 unique constraints, dan 71 index dikelola penuh via Laravel Migrations.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Kontak Resmi PT Utama Telekomindo (U-TEL)
+- **Alamat**: Griya Asri I Blok A9/16, Tambun - Bekasi 17510, Indonesia
+- **Hotline / WhatsApp**: `+62 815-9507-569`
+- **Email**: `pt.utama@ymail.com` / `info@utel.co.id`

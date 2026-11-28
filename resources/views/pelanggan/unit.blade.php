@@ -1,505 +1,211 @@
 @extends('layouts.pelanggan')
 
-@section('title', 'Daftar Unit - TERA Client')
+@section('title', 'Daftar Unit - TERA Client Portal')
 
 @section('content')
-<!-- Page Header -->
-<div class="page-breadcrumb">
-    <span class="dot"></span>
-    KATALOG PERANGKAT RADIO & TELEKOMUNIKASI TERA
-</div>
-<div class="page-header">
-    <div class="page-header-text">
-        <h2>Daftar Unit</h2>
-        <p>Kelola dan sewa perangkat telekomunikasi radio rig, repeater, HT (Handie Talkie), dan radio HF SSB standar enterprise industri.</p>
-    </div>
-    <div class="page-header-actions">
-        <button class="btn-outline" id="btnFilterUnit"><i class="bi bi-filter"></i> Filter <span class="badge-count">3</span></button>
-        <button class="btn-outline" id="btnSortUnit"><i class="bi bi-sort-down"></i> Urutkan</button>
-    </div>
-</div>
+    @php
+        $catalogMissingProfile = \App\Services\ClientPortalService::getIncompleteProfileFields();
+        $hasActiveFilter = !empty($search) || !empty($kategori) || $status !== 'Semua' || $sort !== 'default';
+    @endphp
 
-<!-- Filter Tabs + Count -->
-<div class="filters-row">
-    <div class="filters-wrap">
-        <button class="filter-btn active" data-filter="all">Semua Unit</button>
-        <button class="filter-btn" data-filter="repeater">Repeater</button>
-        <button class="filter-btn" data-filter="radio-base">Radio Base / Mobile</button>
-        <button class="filter-btn" data-filter="radio-ht">Radio HT (Handie Talkie)</button>
-        <button class="filter-btn" data-filter="radio-hf">Radio HF SSB</button>
-    </div>
-    <div class="unit-count-info">
-        <span><span class="count-dot green"></span> 14 Unit Siap Sewa</span>
-        <span><span class="count-dot blue"></span> Periode Sewa Bulanan</span>
-    </div>
-</div>
-
-<!-- Units Grid -->
-<div class="units-grid" id="unitsGrid">
-    <!-- Card 1: Motorola SLR 5300 -->
-    <div class="unit-card" data-category="repeater">
-        <div class="unit-card-image" style="background: linear-gradient(135deg, #1e3a5f, #2d5a87);">
-            <span class="badge-available"><span class="avail-dot"></span> Tersedia</span>
-            <button class="btn-heart" onclick="toggleHeart(this)" title="Favorit"><i class="bi bi-heart"></i></button>
-            <span class="unit-id-badge">ID: MOT-SLR5300</span>
+    <!-- Clean Page Header -->
+    <div class="cp-page-header">
+        <div>
+            <h1 class="cp-page-title">Daftar Unit</h1>
+            <p class="cp-page-subtitle">Pilih perangkat telekomunikasi radio dengan ketersediaan stok gudang real-time.</p>
         </div>
-        <div class="unit-card-body">
-            <div class="unit-category">REPEATER</div>
-            <div class="unit-title">Motorola SLR 5300</div>
-            <div class="unit-description">Frekuensi UHF 350-400 MHz, transmisi sinyal stabil 1-50W daya kontinu 100%...</div>
-            <div class="tenor-section">
-                <div class="tenor-label">
-                    <span>Pilihan Tenor / Masa Sewa:</span>
-                    <span class="tenor-selected">12 Bln</span>
-                </div>
-                <div class="tenor-pills">
-                    <button class="tenor-pill" onclick="selectTenor(this)">6 Bln</button>
-                    <button class="tenor-pill active" onclick="selectTenor(this)">12 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">24 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">36 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">60 Bln</button>
-                </div>
-            </div>
-            <div class="unit-footer">
-                <div class="unit-price-wrap">
-                    <span class="unit-price-label">Harga / Bulan</span>
-                    <span class="unit-price">Rp 2.000.000</span>
-                </div>
-                <button type="button" class="btn-sewa" onclick="openSewaPopup('Motorola SLR 5300', 'REPEATER', 'Rp 2.000.000', 'MOT-SLR5300')">Sewa <i class="bi bi-arrow-right"></i></button>
-            </div>
-        </div>
+        <a href="{{ route('pelanggan.keranjang') }}" class="btn btn-primary rounded-pill px-3.5 py-2 fw-semibold shadow-sm d-inline-flex align-items-center gap-2">
+            <i class="bi bi-cart3"></i>
+            <span>Keranjang</span>
+            <span class="badge bg-white text-primary rounded-pill">{{ $totalCartItems }}</span>
+        </a>
     </div>
 
-    <!-- Card 2: HYTERA RD988 -->
-    <div class="unit-card" data-category="repeater">
-        <div class="unit-card-image" style="background: linear-gradient(135deg, #1a3a2e, #2d6b50);">
-            <span class="badge-available"><span class="avail-dot"></span> Tersedia</span>
-            <button class="btn-heart" onclick="toggleHeart(this)" title="Favorit"><i class="bi bi-heart"></i></button>
-            <span class="unit-id-badge">ID: HYT-RD988</span>
-        </div>
-        <div class="unit-card-body">
-            <div class="unit-category">REPEATER</div>
-            <div class="unit-title">HYTERA RD988</div>
-            <div class="unit-description">UHF 350-400 MHz, DMR Tier II standar industri telekomunikasi dengan modul...</div>
-            <div class="tenor-section">
-                <div class="tenor-label">
-                    <span>Pilihan Tenor / Masa Sewa:</span>
-                    <span class="tenor-selected">12 Bln</span>
-                </div>
-                <div class="tenor-pills">
-                    <button class="tenor-pill" onclick="selectTenor(this)">6 Bln</button>
-                    <button class="tenor-pill active" onclick="selectTenor(this)">12 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">24 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">36 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">60 Bln</button>
+    <!-- Profile & NPWP Requirement Notice -->
+    @if(!empty($catalogMissingProfile))
+        <div class="cp-notice-strip warn">
+            <div class="d-flex align-items-center gap-3">
+                <span class="cp-kpi-icon amber"><i class="bi bi-person-vcard"></i></span>
+                <div>
+                    <div class="fw-bold text-dark small">Profil Perusahaan &amp; NPWP Belum Lengkap</div>
+                    <div class="text-secondary" style="font-size: 0.8rem;">
+                        Wajib dilengkapi sebelum mengajukan sewa: <strong class="text-dark">{{ implode(', ', $catalogMissingProfile) }}</strong>.
+                    </div>
                 </div>
             </div>
-            <div class="unit-footer">
-                <div class="unit-price-wrap">
-                    <span class="unit-price-label">Harga / Bulan</span>
-                    <span class="unit-price">Rp 2.000.000</span>
-                </div>
-                <button type="button" class="btn-sewa" onclick="openSewaPopup('HYTERA RD988', 'REPEATER', 'Rp 2.000.000', 'HYT-RD988')">Sewa <i class="bi bi-arrow-right"></i></button>
-            </div>
+            <a href="{{ route('profile.edit', ['from' => 'keranjang']) }}" class="btn btn-warning btn-sm text-dark fw-semibold rounded-pill px-3 py-1.5 text-nowrap">
+                Lengkapi Profil &amp; NPWP <i class="bi bi-arrow-right ms-1"></i>
+            </a>
         </div>
-    </div>
+    @endif
 
-    <!-- Card 3: Motorola XiR M8628 -->
-    <div class="unit-card" data-category="radio-base">
-        <div class="unit-card-image" style="background: linear-gradient(135deg, #2c3e50, #4a6741);">
-            <span class="badge-available"><span class="avail-dot"></span> Tersedia</span>
-            <button class="btn-heart" onclick="toggleHeart(this)" title="Favorit"><i class="bi bi-heart"></i></button>
-            <span class="unit-id-badge">ID: MOT-M8628</span>
-        </div>
-        <div class="unit-card-body">
-            <div class="unit-category">RADIO BASE / MOBILE</div>
-            <div class="unit-title">Motorola XiR M8628</div>
-            <div class="unit-description">Frekuensi UHF 350-400 MHz, radio rig bergerak dan base station dengan...</div>
-            <div class="tenor-section">
-                <div class="tenor-label">
-                    <span>Pilihan Tenor / Masa Sewa:</span>
-                    <span class="tenor-selected">12 Bln</span>
-                </div>
-                <div class="tenor-pills">
-                    <button class="tenor-pill" onclick="selectTenor(this)">6 Bln</button>
-                    <button class="tenor-pill active" onclick="selectTenor(this)">12 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">24 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">36 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">60 Bln</button>
+    <!-- Active Cart Strip -->
+    @if($totalCartItems > 0)
+        @php
+            $sumUnitsInCart = collect($cart)->sum('jumlah');
+            $sumMonthlyInCart = collect($cart)->sum(fn($c) => $c['harga_sewa'] * $c['jumlah']);
+        @endphp
+        <div class="cp-notice-strip info">
+            <div class="d-flex align-items-center gap-3">
+                <span class="cp-kpi-icon blue"><i class="bi bi-cart-check-fill"></i></span>
+                <div>
+                    <div class="fw-bold text-dark small">
+                        {{ $totalCartItems }} model ({{ $sumUnitsInCart }} unit) di keranjang
+                    </div>
+                    <div class="text-secondary" style="font-size: 0.8rem;">
+                        Estimasi biaya sewa: <strong class="text-secondary fw-semibold">Rp {{ number_format($sumMonthlyInCart, 0, ',', '.') }} / bulan</strong>
+                    </div>
                 </div>
             </div>
-            <div class="unit-footer">
-                <div class="unit-price-wrap">
-                    <span class="unit-price-label">Harga / Bulan</span>
-                    <span class="unit-price">Rp 375.000</span>
-                </div>
-                <button type="button" class="btn-sewa" onclick="openSewaPopup('Motorola XiR M8628', 'RADIO BASE / MOBILE', 'Rp 375.000', 'MOT-M8628')">Sewa <i class="bi bi-arrow-right"></i></button>
-            </div>
+            <a href="{{ route('pelanggan.keranjang') }}" class="btn btn-primary btn-sm rounded-pill px-3.5 py-1.5 fw-semibold text-nowrap">
+                Lanjut ke Keranjang <i class="bi bi-arrow-right ms-1"></i>
+            </a>
         </div>
-    </div>
+    @endif
 
-    <!-- Card 4: HYTERA MD788 -->
-    <div class="unit-card" data-category="radio-base">
-        <div class="unit-card-image" style="background: linear-gradient(135deg, #3a2f1e, #6b5a2d);">
-            <span class="badge-available"><span class="avail-dot"></span> Tersedia</span>
-            <button class="btn-heart" onclick="toggleHeart(this)" title="Favorit"><i class="bi bi-heart"></i></button>
-            <span class="unit-id-badge">ID: HYT-MD788</span>
+    <!-- Single Unified Search & Filter Toolbar -->
+    <form action="{{ route('pelanggan.unit.index') }}" method="GET" class="cp-toolbar">
+        <div class="cp-search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama perangkat, kode, merk, atau frekuensi...">
         </div>
-        <div class="unit-card-body">
-            <div class="unit-category">RADIO BASE / MOBILE</div>
-            <div class="unit-title">HYTERA MD788</div>
-            <div class="unit-description">UHF 350-400 MHz, layar TFT warna beresolusi tinggi dengan keandalan...</div>
-            <div class="tenor-section">
-                <div class="tenor-label">
-                    <span>Pilihan Tenor / Masa Sewa:</span>
-                    <span class="tenor-selected">12 Bln</span>
-                </div>
-                <div class="tenor-pills">
-                    <button class="tenor-pill" onclick="selectTenor(this)">6 Bln</button>
-                    <button class="tenor-pill active" onclick="selectTenor(this)">12 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">24 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">36 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">60 Bln</button>
-                </div>
-            </div>
-            <div class="unit-footer">
-                <div class="unit-price-wrap">
-                    <span class="unit-price-label">Harga / Bulan</span>
-                    <span class="unit-price">Rp 450.000</span>
-                </div>
-                <button type="button" class="btn-sewa" onclick="openSewaPopup('HYTERA MD788', 'RADIO BASE / MOBILE', 'Rp 450.000', 'HYT-MD788')">Sewa <i class="bi bi-arrow-right"></i></button>
-            </div>
-        </div>
-    </div>
 
-    <!-- Card 5: Motorola CP1660 -->
-    <div class="unit-card" data-category="radio-ht">
-        <div class="unit-card-image" style="background: linear-gradient(135deg, #1e2d3d, #3a5c6e);">
-            <span class="badge-available"><span class="avail-dot"></span> Tersedia</span>
-            <button class="btn-heart" onclick="toggleHeart(this)" title="Favorit"><i class="bi bi-heart"></i></button>
-            <span class="unit-id-badge">ID: MOT-CP1660</span>
-        </div>
-        <div class="unit-card-body">
-            <div class="unit-category">RADIO HT</div>
-            <div class="unit-title">Motorola CP1660</div>
-            <div class="unit-description">Frekuensi VHF 136-170 MHz & UHF, keypad alfanumerik penuh dengan...</div>
-            <div class="tenor-section">
-                <div class="tenor-label">
-                    <span>Pilihan Tenor / Masa Sewa:</span>
-                    <span class="tenor-selected">12 Bln</span>
-                </div>
-                <div class="tenor-pills">
-                    <button class="tenor-pill" onclick="selectTenor(this)">6 Bln</button>
-                    <button class="tenor-pill active" onclick="selectTenor(this)">12 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">24 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">36 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">60 Bln</button>
-                </div>
-            </div>
-            <div class="unit-footer">
-                <div class="unit-price-wrap">
-                    <span class="unit-price-label">Harga / Bulan</span>
-                    <span class="unit-price">Rp 175.000</span>
-                </div>
-                <button type="button" class="btn-sewa" onclick="openSewaPopup('Motorola CP1660', 'RADIO HT', 'Rp 175.000', 'MOT-CP1660')">Sewa <i class="bi bi-arrow-right"></i></button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Card 6: Motorola XiR P6620i -->
-    <div class="unit-card" data-category="radio-ht">
-        <div class="unit-card-image" style="background: linear-gradient(135deg, #2a1e3d, #5a3d6e);">
-            <span class="badge-available"><span class="avail-dot"></span> Tersedia</span>
-            <button class="btn-heart" onclick="toggleHeart(this)" title="Favorit"><i class="bi bi-heart"></i></button>
-            <span class="unit-id-badge">ID: MOT-P6620i</span>
-        </div>
-        <div class="unit-card-body">
-            <div class="unit-category">RADIO HT</div>
-            <div class="unit-title">Motorola XiR P6620i</div>
-            <div class="unit-description">Frekuensi UHF 350-400 MHz, audio cerdas generasi terbaru dengan...</div>
-            <div class="tenor-section">
-                <div class="tenor-label">
-                    <span>Pilihan Tenor / Masa Sewa:</span>
-                    <span class="tenor-selected">12 Bln</span>
-                </div>
-                <div class="tenor-pills">
-                    <button class="tenor-pill" onclick="selectTenor(this)">6 Bln</button>
-                    <button class="tenor-pill active" onclick="selectTenor(this)">12 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">24 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">36 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">60 Bln</button>
-                </div>
-            </div>
-            <div class="unit-footer">
-                <div class="unit-price-wrap">
-                    <span class="unit-price-label">Harga / Bulan</span>
-                    <span class="unit-price">Rp 350.000</span>
-                </div>
-                <button type="button" class="btn-sewa" onclick="openSewaPopup('Motorola XiR P6620i', 'RADIO HT', 'Rp 350.000', 'MOT-P6620i')">Sewa <i class="bi bi-arrow-right"></i></button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Card 7: HYTERA PD568 -->
-    <div class="unit-card" data-category="radio-ht">
-        <div class="unit-card-image" style="background: linear-gradient(135deg, #3d2a1e, #6e5a3d);">
-            <span class="badge-available"><span class="avail-dot"></span> Tersedia</span>
-            <button class="btn-heart" onclick="toggleHeart(this)" title="Favorit"><i class="bi bi-heart"></i></button>
-            <span class="unit-id-badge">ID: HYT-PD568</span>
-        </div>
-        <div class="unit-card-body">
-            <div class="unit-category">RADIO HT</div>
-            <div class="unit-title">HYTERA PD568</div>
-            <div class="unit-description">Frekuensi VHF 136-170 MHz, bodi ergonomis ringan dengan enkripsi...</div>
-            <div class="tenor-section">
-                <div class="tenor-label">
-                    <span>Pilihan Tenor / Masa Sewa:</span>
-                    <span class="tenor-selected">12 Bln</span>
-                </div>
-                <div class="tenor-pills">
-                    <button class="tenor-pill" onclick="selectTenor(this)">6 Bln</button>
-                    <button class="tenor-pill active" onclick="selectTenor(this)">12 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">24 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">36 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">60 Bln</button>
-                </div>
-            </div>
-            <div class="unit-footer">
-                <div class="unit-price-wrap">
-                    <span class="unit-price-label">Harga / Bulan</span>
-                    <span class="unit-price">Rp 400.000</span>
-                </div>
-                <button type="button" class="btn-sewa" onclick="openSewaPopup('HYTERA PD568', 'RADIO HT', 'Rp 400.000', 'HYT-PD568')">Sewa <i class="bi bi-arrow-right"></i></button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Card 8: Barret 4050 -->
-    <div class="unit-card" data-category="radio-hf">
-        <div class="unit-card-image" style="background: linear-gradient(135deg, #1e293b, #334155);">
-            <span class="badge-available"><span class="avail-dot"></span> Tersedia</span>
-            <button class="btn-heart" onclick="toggleHeart(this)" title="Favorit"><i class="bi bi-heart"></i></button>
-            <span class="unit-id-badge">ID: BRT-4050</span>
-        </div>
-        <div class="unit-card-body">
-            <div class="unit-category">RADIO HF SSB</div>
-            <div class="unit-title">Barret 4050</div>
-            <div class="unit-description">HF Long Range SDR Transceiver 1.6 MHz - 30 MHz, layar sentuh 24-bit...</div>
-            <div class="tenor-section">
-                <div class="tenor-label">
-                    <span>Pilihan Tenor / Masa Sewa:</span>
-                    <span class="tenor-selected">12 Bln</span>
-                </div>
-                <div class="tenor-pills">
-                    <button class="tenor-pill" onclick="selectTenor(this)">6 Bln</button>
-                    <button class="tenor-pill active" onclick="selectTenor(this)">12 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">24 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">36 Bln</button>
-                    <button class="tenor-pill" onclick="selectTenor(this)">60 Bln</button>
-                </div>
-            </div>
-            <div class="unit-footer">
-                <div class="unit-price-wrap">
-                    <span class="unit-price-label">Harga / Bulan</span>
-                    <span class="unit-price">Rp 30.000.000</span>
-                </div>
-                <button type="button" class="btn-sewa" onclick="openSewaPopup('Barret 4050', 'RADIO HF SSB', 'Rp 30.000.000', 'BRT-4050')">Sewa <i class="bi bi-arrow-right"></i></button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Pagination -->
-<div class="table-pagination" style="border-top: none; background: transparent;">
-    <div class="table-pagination-info">Menampilkan 1 - 8 dari 14 unit radio & repeater</div>
-    <div class="table-pagination-nav">
-        <button>&lt;</button>
-        <button class="active">1</button>
-        <button>2</button>
-        <button>3</button>
-        <button style="border: none; background: transparent; cursor: default;">...</button>
-        <button>8</button>
-        <button>&gt;</button>
-    </div>
-</div>
-
-<!-- Sewa Popup -->
-<div class="popup-modal" id="popupSewa">
-    <div class="popup-header">
-        <h3><i class="bi bi-cart-plus"></i> Ajukan Penyewaan</h3>
-        <button class="popup-close" onclick="closePopup('popupSewa')">&times;</button>
-    </div>
-    <div class="popup-body">
-        <div class="popup-unit-header">
-            <div class="popup-unit-icon"><i class="bi bi-broadcast"></i></div>
-            <div>
-                <div class="popup-unit-name" id="sewaUnitName">-</div>
-                <div class="popup-unit-cat" id="sewaUnitCat">-</div>
-            </div>
-        </div>
-        <div class="popup-detail-grid" style="margin-bottom: 1.25rem;">
-            <div class="popup-detail-item">
-                <div class="popup-detail-label">ID Unit</div>
-                <div class="popup-detail-value" id="sewaUnitId">-</div>
-            </div>
-            <div class="popup-detail-item">
-                <div class="popup-detail-label">Harga / Bulan</div>
-                <div class="popup-detail-value" id="sewaUnitPrice">-</div>
-            </div>
-        </div>
-        <div class="form-group">
-            <label>Durasi Sewa</label>
-            <select class="form-control" id="sewaDurasi">
-                <option value="6">6 Bulan</option>
-                <option value="12" selected>12 Bulan</option>
-                <option value="24">24 Bulan</option>
-                <option value="36">36 Bulan</option>
-                <option value="60">60 Bulan</option>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <select name="kategori" class="form-select cp-filter-select" style="width: auto; min-width: 160px;" onchange="this.form.submit()">
+                <option value="">Semua Kategori</option>
+                @foreach($daftarKategori as $kat)
+                    <option value="{{ $kat }}" {{ $kategori === $kat ? 'selected' : '' }}>{{ $kat }}</option>
+                @endforeach
             </select>
-        </div>
-        <div class="form-group">
-            <label>Tanggal Mulai</label>
-            <input type="date" class="form-control" id="sewaStartDate">
-        </div>
-        <div class="form-group">
-            <label>Catatan Tambahan</label>
-            <textarea class="form-control" placeholder="Lokasi pemasangan, kebutuhan frekuensi khusus, dll..." rows="3"></textarea>
-        </div>
-        <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-            <button type="button" class="btn-primary" style="flex: 1; justify-content: center;" onclick="alert('Pengajuan sewa berhasil dikirim! Tim admin akan memverifikasi dalam 24 jam kerja.'); closePopup('popupSewa');">
-                <i class="bi bi-send"></i> Ajukan Sewa
+
+            <select name="status" class="form-select cp-filter-select" style="width: auto; min-width: 140px;" onchange="this.form.submit()">
+                <option value="Semua" {{ $status === 'Semua' ? 'selected' : '' }}>Semua Stok</option>
+                <option value="Tersedia" {{ $status === 'Tersedia' ? 'selected' : '' }}>Siap Sewa</option>
+            </select>
+
+            <select name="sort" class="form-select cp-filter-select" style="width: auto; min-width: 150px;" onchange="this.form.submit()">
+                <option value="default" {{ $sort === 'default' ? 'selected' : '' }}>Urutan Default</option>
+                <option value="price-asc" {{ $sort === 'price-asc' ? 'selected' : '' }}>Harga Terendah</option>
+                <option value="price-desc" {{ $sort === 'price-desc' ? 'selected' : '' }}>Harga Tertinggi</option>
+                <option value="stock-desc" {{ $sort === 'stock-desc' ? 'selected' : '' }}>Stok Terbanyak</option>
+                <option value="name-asc" {{ $sort === 'name-asc' ? 'selected' : '' }}>Nama (A–Z)</option>
+            </select>
+
+            <button type="submit" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold" style="height: 38px;">
+                Cari
             </button>
-            <button type="button" class="btn-secondary" style="flex: 1; justify-content: center;" onclick="closePopup('popupSewa')">Batal</button>
-        </div>
-    </div>
-</div>
 
-<!-- Filter Popup -->
-<div class="popup-modal" id="popupFilter">
-    <div class="popup-header">
-        <h3><i class="bi bi-filter"></i> Filter Unit</h3>
-        <button class="popup-close" onclick="closePopup('popupFilter')">&times;</button>
-    </div>
-    <div class="popup-body">
-        <div class="form-group">
-            <label>Tipe Perangkat</label>
-            <select class="form-control">
-                <option value="">Semua Tipe</option>
-                <option>Repeater</option>
-                <option>Radio Base / Mobile</option>
-                <option>Radio HT (Handie Talkie)</option>
-                <option>Radio HF SSB</option>
-            </select>
+            @if($hasActiveFilter)
+                <a href="{{ route('pelanggan.unit.index') }}" class="cp-action-icon" style="height: 38px; width: 38px;" title="Reset Filter">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            @endif
         </div>
-        <div class="form-group">
-            <label>Rentang Harga</label>
-            <div class="form-row">
-                <input type="text" class="form-control" placeholder="Min (Rp)">
-                <input type="text" class="form-control" placeholder="Max (Rp)">
+    </form>
+
+    <!-- Compact Inventory Counter -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 px-1 text-muted" style="font-size: 0.8rem;">
+        <span>
+            Menampilkan <strong class="text-dark">{{ $units->firstItem() ?? 0 }}–{{ $units->lastItem() ?? 0 }}</strong> dari <strong class="text-dark">{{ number_format($units->total()) }}</strong> model
+        </span>
+        <span>
+            <span class="d-inline-block rounded-circle bg-success me-1" style="width: 7px; height: 7px;"></span>
+            <strong class="text-dark">{{ number_format($totalUnitTersedia) }} unit</strong> siap sewa ({{ number_format($totalJenisTersedia) }} model)
+        </span>
+    </div>
+
+    <!-- Compact Eye-Catching 4-Column Unit Grid -->
+    <div class="row g-3">
+        @forelse($units as $unit)
+            @php
+                $stokReady = max(0, (int) $unit->stok);
+                $stokTotal = max($stokReady, (int) ($unit->stok_total ?: $unit->stok));
+                $isAvailable = ($stokReady > 0);
+                $inCartQty = isset($cart[$unit->id_unit]) ? (int) $cart[$unit->id_unit]['jumlah'] : 0;
+                $hasRealImage = $unit->gambar && !str_contains($unit->gambar_url ?? '', 'ui-avatars.com');
+            @endphp
+
+            <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+                <div class="cp-unit-card">
+                    <div class="cp-unit-stage">
+                        @if($hasRealImage)
+                            <img src="{{ $unit->gambar_url }}" alt="{{ $unit->nama_unit }}">
+                        @else
+                            <div class="text-center text-primary opacity-25">
+                                <i class="bi bi-broadcast fs-1 d-block"></i>
+                            </div>
+                        @endif
+
+                        <span class="cp-stock-chip {{ !$isAvailable ? 'empty' : '' }}">
+                            <span class="cp-stock-dot"></span>
+                            {{ $isAvailable ? "Stok {$stokReady}/{$stokTotal}" : 'Habis' }}
+                        </span>
+
+                        @if($inCartQty > 0)
+                            <span class="cp-cart-chip">
+                                <i class="bi bi-cart-check"></i> {{ $inCartQty }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <div class="cp-unit-body">
+                        <div class="cp-unit-meta">
+                            <span class="cp-unit-cat">{{ $unit->kategori ?: 'Radio' }}</span>
+                            <span class="cp-unit-code" title="{{ $unit->kode_unit }}">{{ $unit->kode_unit }}</span>
+                        </div>
+
+                        <div class="cp-unit-name" title="{{ $unit->nama_unit }}">{{ $unit->nama_unit }}</div>
+
+                        <div class="cp-unit-desc">
+                            {{ $unit->deskripsi ?: ($unit->info_tambahan ?: 'Perangkat telekomunikasi radio standar industri siap operasional.') }}
+                        </div>
+
+                        <div class="cp-unit-price-box">
+                            <div class="cp-unit-price">
+                                Rp {{ number_format($unit->harga_sewa, 0, ',', '.') }} <small>/bln</small>
+                            </div>
+                            <span class="cp-unit-merk-pill">{{ $unit->merk ?: 'OEM' }}</span>
+                        </div>
+
+                        <form action="{{ route('pelanggan.keranjang.tambah', $unit->id_unit) }}" method="POST" class="mt-auto cp-unit-controls">
+                            @csrf
+                            <input type="hidden" name="durasi_bulan" value="12">
+                            <input type="hidden" name="jumlah" value="1">
+
+                            @if($isAvailable)
+                                <div class="d-grid gap-1.5" style="grid-template-columns: 1fr 1fr;">
+                                    <button type="submit" name="redirect_checkout" value="0" class="cp-unit-btn cp-unit-btn-outline">
+                                        <i class="bi bi-cart-plus"></i><span>Keranjang</span>
+                                    </button>
+                                    <button type="submit" name="redirect_checkout" value="1" class="cp-unit-btn cp-unit-btn-primary">
+                                        <span>Ajukan Sewa</span>
+                                    </button>
+                                </div>
+                            @else
+                                <button type="button" class="cp-unit-btn cp-unit-btn-disabled w-100" disabled>
+                                    <i class="bi bi-lock"></i><span>Stok Habis</span>
+                                </button>
+                            @endif
+                        </form>
+                    </div>
+                </div>
             </div>
-        </div>
-        <div class="form-group">
-            <label>Frekuensi</label>
-            <select class="form-control">
-                <option value="">Semua Frekuensi</option>
-                <option>UHF 350-400 MHz</option>
-                <option>VHF 136-170 MHz</option>
-                <option>HF 1.6-30 MHz</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label>Ketersediaan</label>
-            <select class="form-control">
-                <option value="">Semua</option>
-                <option>Tersedia</option>
-                <option>Tersewa</option>
-            </select>
-        </div>
-        <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-            <button type="button" class="btn-primary" style="flex: 1; justify-content: center;" onclick="closePopup('popupFilter')">
-                <i class="bi bi-check2"></i> Terapkan Filter
-            </button>
-            <button type="button" class="btn-secondary" style="flex: 1; justify-content: center;" onclick="closePopup('popupFilter')">Reset</button>
-        </div>
+        @empty
+            <div class="col-12">
+                <div class="cp-card cp-empty-state">
+                    <div class="cp-empty-icon"><i class="bi bi-search"></i></div>
+                    <div class="fw-bold text-dark mb-1">Perangkat tidak ditemukan</div>
+                    <div class="small mb-3">Coba ubah kata kunci atau reset filter kategori di atas.</div>
+                    <a href="{{ route('pelanggan.unit.index') }}" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">Reset Filter</a>
+                </div>
+            </div>
+        @endforelse
     </div>
-</div>
 
-<!-- Sort Popup -->
-<div class="popup-modal" id="popupSort">
-    <div class="popup-header">
-        <h3><i class="bi bi-sort-down"></i> Urutkan</h3>
-        <button class="popup-close" onclick="closePopup('popupSort')">&times;</button>
-    </div>
-    <div class="popup-body">
-        <div class="form-group">
-            <label>Urutkan Berdasarkan</label>
-            <select class="form-control" id="sortBy">
-                <option value="name">Nama Perangkat (A-Z)</option>
-                <option value="name-desc">Nama Perangkat (Z-A)</option>
-                <option value="price-asc">Harga Terendah</option>
-                <option value="price-desc">Harga Tertinggi</option>
-                <option value="category">Kategori</option>
-            </select>
+    <!-- Clean Pagination Bar -->
+    @if($units->hasPages())
+        <div class="cp-card cp-pagination-card mt-4 py-3 px-4">
+            {{ $units->links('partials.admin-pagination', ['label' => 'perangkat']) }}
         </div>
-        <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-            <button type="button" class="btn-primary" style="flex: 1; justify-content: center;" onclick="closePopup('popupSort')">
-                <i class="bi bi-check2"></i> Terapkan
-            </button>
-            <button type="button" class="btn-secondary" style="flex: 1; justify-content: center;" onclick="closePopup('popupSort')">Batal</button>
-        </div>
-    </div>
-</div>
+    @endif
 @endsection
-
-@push('scripts')
-<script>
-    // Filter buttons
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            const filter = this.dataset.filter;
-            document.querySelectorAll('.unit-card').forEach(card => {
-                if (filter === 'all' || card.dataset.category === filter) {
-                    card.style.display = '';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        });
-    });
-
-    // Heart toggle
-    function toggleHeart(btn) {
-        btn.classList.toggle('liked');
-        const icon = btn.querySelector('i');
-        if (btn.classList.contains('liked')) {
-            icon.className = 'bi bi-heart-fill';
-        } else {
-            icon.className = 'bi bi-heart';
-        }
-    }
-
-    // Tenor selection
-    function selectTenor(pill) {
-        const pills = pill.parentElement.querySelectorAll('.tenor-pill');
-        pills.forEach(p => p.classList.remove('active'));
-        pill.classList.add('active');
-        const label = pill.closest('.tenor-section').querySelector('.tenor-selected');
-        if (label) label.textContent = pill.textContent;
-    }
-
-    // Sewa popup
-    function openSewaPopup(name, category, price, id) {
-        document.getElementById('sewaUnitName').textContent = name;
-        document.getElementById('sewaUnitCat').textContent = category + ' • ID: ' + id;
-        document.getElementById('sewaUnitId').textContent = id;
-        document.getElementById('sewaUnitPrice').textContent = price;
-        openPopup('popupSewa');
-    }
-
-    // Filter & Sort buttons
-    document.getElementById('btnFilterUnit')?.addEventListener('click', () => openPopup('popupFilter'));
-    document.getElementById('btnSortUnit')?.addEventListener('click', () => openPopup('popupSort'));
-</script>
-@endpush

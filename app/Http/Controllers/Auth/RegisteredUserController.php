@@ -3,16 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Mail\RegisterOtpMail;
 use App\Models\User;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -32,14 +30,25 @@ class RegisteredUserController extends Controller
      *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(RegisterRequest $request): RedirectResponse
     {
-        $request->validate([
-            'nama'     => ['required', 'string', 'max:100'],
-            'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:' . User::class],
-            'email'    => ['required', 'string', 'lowercase', 'email', 'max:100', 'unique:' . User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+        $validated     = $request->validated();
+        $cleanNama     = $validated['nama'];
+        $cleanUsername = $validated['username'];
+        $cleanEmail    = $validated['email'];
+
+        // Cek ganda case-insensitive agar 100% bebas redundansi
+        if (User::whereRaw('LOWER(email) = ?', [$cleanEmail])->exists()) {
+            return back()
+                ->withInput($request->except('password', 'password_confirmation'))
+                ->withErrors(['email' => "Email \"{$cleanEmail}\" is already registered in TERA. Please log in using your account."]);
+        }
+
+        if (User::whereRaw('LOWER(username) = ?', [strtolower($cleanUsername)])->exists()) {
+            return back()
+                ->withInput($request->except('password', 'password_confirmation'))
+                ->withErrors(['username' => "Username \"{$cleanUsername}\" is already taken. Please choose a different username."]);
+        }
 
         // Generate OTP 6 digit
         $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
@@ -52,12 +61,16 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        // Hapus OTP lama untuk email ini, simpan yang baru
-        DB::table('password_otp_codes')->where('email', $request->email)->delete();
+        // Hapus OTP register lama untuk email ini, simpan hash OTP baru
+        DB::table('password_otp_codes')
+            ->whereRaw('LOWER(email) = ?', [$cleanEmail])
+            ->where('type', 'register')
+            ->delete();
         DB::table('password_otp_codes')->insert([
-            'email'      => $request->email,
+            'email'      => $cleanEmail,
             'type'       => 'register',
-            'otp'        => $otp,
+            'otp'        => Hash::make($otp),
+            'attempts'   => 0,
             'payload'    => $payload,
             'expires_at' => now()->addMinutes(10),
             'created_at' => now(),
@@ -66,12 +79,16 @@ class RegisteredUserController extends Controller
 
         // Kirim OTP via email
         try {
-            Mail::to($request->email)->send(new RegisterOtpMail($otp, $request->nama));
-        } catch (\Exception $e) {
-            DB::table('password_otp_codes')->where('email', $request->email)->delete();
+            Mail::to($cleanEmail)->send(new RegisterOtpMail($otp, $request->nama));
+        } catch (\Throwable $e) {
+            Log::error('Gagal mengirim email OTP registrasi', ['email' => $cleanEmail, 'error' => $e->getMessage()]);
+            DB::table('password_otp_codes')
+                ->whereRaw('LOWER(email) = ?', [$cleanEmail])
+                ->where('type', 'register')
+                ->delete();
             return back()
                 ->withInput($request->except('password', 'password_confirmation'))
-                ->withErrors(['email' => 'Gagal mengirim email verifikasi. Silakan coba lagi.']);
+                ->withErrors(['email' => 'Failed to send verification email. Please try again shortly.']);
         }
 
         // Redirect ke halaman verifikasi OTP register

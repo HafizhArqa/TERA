@@ -1,34 +1,28 @@
 @extends('layouts.auth')
 
+@section('title', 'Verify Email')
+
 @section('content')
+@include('auth.partials.brand-header')
 <div class="auth-card">
-    <!-- Brand Header -->
-    <div class="text-center mb-4">
-        <div class="brand-logo-text">TERA</div>
-        <div class="brand-subtitle">Telecommunication Equipment Rental Application</div>
-    </div>
 
     <!-- Card Title -->
-    <div class="mb-4">
-        <h1 class="auth-title">Verifikasi Email</h1>
+    <div class="auth-card-head">
+        <span class="auth-head-icon" aria-hidden="true">
+            <i class="bi bi-envelope-check-fill"></i>
+        </span>
+        <h1 class="auth-title">Verify Email</h1>
         <p class="auth-description mb-0">
-            Terima kasih telah mendaftar! Sebelum memulai, mohon verifikasi alamat email Anda dengan mengklik tautan yang baru saja kami kirimkan ke email Anda.
+            Thanks for signing up! Before getting started, please verify your email address by clicking the link we just sent to your email.
         </p>
     </div>
-
-    @if (session('status') == 'verification-link-sent')
-        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-4" role="alert">
-            <i class="bi bi-check-circle-fill me-2 flex-shrink-0"></i>
-            <div class="small">Tautan verifikasi baru telah dikirimkan ke alamat email yang Anda berikan saat pendaftaran.</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
+    <hr class="auth-card-divider" aria-hidden="true">
 
     <div class="d-grid gap-2">
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf
             <button type="submit" class="btn btn-primary-tera w-100 mb-2">
-                Kirim Ulang Email Verifikasi
+                Resend Verification Email
             </button>
         </form>
 

@@ -14,19 +14,20 @@ class OtpResendAndAdminLoginTest extends TestCase
 {
     public function test_admin_can_login_with_username_and_redirects_to_admin_dashboard(): void
     {
-        $admin = User::firstOrCreate(
+        $adminPassword = 'TestAdminSecret#2026';
+        $admin = User::updateOrCreate(
             ['username' => 'admin'],
             [
                 'email'    => 'admin@tera.com',
                 'nama'     => 'Administrator',
-                'password' => Hash::make('admin123'),
+                'password' => Hash::make($adminPassword),
                 'role'     => 'Admin',
             ]
         );
 
         $response = $this->post('/login', [
             'login'    => 'admin',
-            'password' => 'admin123',
+            'password' => $adminPassword,
         ]);
 
         $this->assertAuthenticatedAs($admin);
@@ -35,11 +36,20 @@ class OtpResendAndAdminLoginTest extends TestCase
 
     public function test_admin_can_login_with_email_and_redirects_to_admin_dashboard(): void
     {
-        $admin = User::where('email', 'admin@tera.com')->first();
+        $adminPassword = 'TestAdminSecret#2026';
+        $admin = User::updateOrCreate(
+            ['email' => 'admin@tera.com'],
+            [
+                'username' => 'admin',
+                'nama'     => 'Administrator',
+                'password' => Hash::make($adminPassword),
+                'role'     => 'Admin',
+            ]
+        );
 
         $response = $this->post('/login', [
             'login'    => 'admin@tera.com',
-            'password' => 'admin123',
+            'password' => $adminPassword,
         ]);
 
         $this->assertAuthenticatedAs($admin);

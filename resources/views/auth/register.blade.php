@@ -1,26 +1,34 @@
 @extends('layouts.auth')
 
+@section('title', 'Register')
+
 @section('content')
- <div class="text-center mb-4">
-        <div class="brand-logo-text">TERA</div>
-        <div class="brand-subtitle">Telecommunication Equipment Rental Application</div>
-    </div>
+    @include('auth.partials.brand-header')
 
 <div class="auth-card">
-    <!-- Brand Header -->
-   
     <!-- Card Title -->
-    <div class="mb-4">
-        <h1 class="auth-title">Daftar Akun Baru</h1>
-        <p class="auth-description mb-0">Registrasi akun pelanggan tetap sistem TERA</p>
+    <div class="auth-card-head">
+        <span class="auth-head-icon" aria-hidden="true">
+            <i class="bi bi-person-plus-fill"></i>
+        </span>
+        <h1 class="auth-title">Create New Account</h1>
+        <p class="auth-description mb-0">Register your TERA corporate client account</p>
     </div>
+    <hr class="auth-card-divider" aria-hidden="true">
 
     <!-- General Error Alert -->
     @if ($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2 flex-shrink-0"></i>
-            <div class="small">{{ $errors->first() }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div class="alert fade show auth-alert auth-alert-danger" role="alert">
+            <span class="auth-alert-icon" aria-hidden="true">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </span>
+            <div class="auth-alert-body">
+                <div class="auth-alert-title">Registration Failed</div>
+                <div class="auth-alert-text">{{ $errors->first() }}</div>
+            </div>
+            <button type="button" class="auth-alert-close" data-bs-dismiss="alert" aria-label="Close">
+                <i class="bi bi-x-lg"></i>
+            </button>
         </div>
     @endif
 
@@ -28,22 +36,19 @@
     <form method="POST" action="{{ route('register') }}" novalidate>
         @csrf
 
-        <!-- Nama Lengkap -->
+        <!-- Full Name -->
         <div class="mb-3">
-            <label for="nama" class="form-label">Nama Lengkap</label>
+            <label for="nama" class="form-label">Full Name</label>
             <input 
                 type="text" 
                 id="nama" 
                 name="nama" 
                 class="form-control @error('nama') is-invalid @enderror" 
                 value="{{ old('nama') }}" 
-                placeholder="cth. Alexandre Dumas" 
+                placeholder="e.g. Alexandre Dumas" 
                 required 
                 autofocus
             >
-            @error('nama')
-                <div class="text-danger small mt-1">{{ $message }}</div>
-            @enderror
         </div>
 
         <!-- Username -->
@@ -55,12 +60,9 @@
                 name="username" 
                 class="form-control @error('username') is-invalid @enderror" 
                 value="{{ old('username') }}" 
-                placeholder="cth. alexandre" 
+                placeholder="e.g. alexandre" 
                 required
             >
-            @error('username')
-                <div class="text-danger small mt-1">{{ $message }}</div>
-            @enderror
         </div>
 
         <!-- Email Address -->
@@ -75,9 +77,6 @@
                 placeholder="name@company.com" 
                 required
             >
-            @error('email')
-                <div class="text-danger small mt-1">{{ $message }}</div>
-            @enderror
         </div>
 
         <!-- Password -->
@@ -89,51 +88,43 @@
                     id="password" 
                     name="password" 
                     class="form-control @error('password') is-invalid @enderror" 
-                    placeholder="Minimal 8 karakter" 
+                    placeholder="Minimum 8 characters" 
                     required 
                     autocomplete="new-password"
-                    style="padding-right: 40px;"
                 >
                 <button type="button" class="password-toggle-btn" onclick="togglePassword('password', 'password-toggle-icon')" tabindex="-1" aria-label="Toggle password visibility">
                     <i id="password-toggle-icon" class="bi bi-eye"></i>
                 </button>
             </div>
-            @error('password')
-                <div class="text-danger small mt-1">{{ $message }}</div>
-            @enderror
         </div>
 
         <!-- Confirm Password -->
         <div class="mb-4">
-            <label for="password_confirmation" class="form-label">Konfirmasi Password</label>
+            <label for="password_confirmation" class="form-label">Confirm Password</label>
             <div class="input-group-password">
                 <input 
                     type="password" 
                     id="password_confirmation" 
                     name="password_confirmation" 
                     class="form-control @error('password_confirmation') is-invalid @enderror" 
-                    placeholder="Ulangi password" 
+                    placeholder="Re-enter your password" 
                     required 
                     autocomplete="new-password"
-                    style="padding-right: 40px;"
                 >
                 <button type="button" class="password-toggle-btn" onclick="togglePassword('password_confirmation', 'password-confirm-toggle-icon')" tabindex="-1" aria-label="Toggle password confirmation visibility">
                     <i id="password-confirm-toggle-icon" class="bi bi-eye"></i>
                 </button>
             </div>
-            @error('password_confirmation')
-                <div class="text-danger small mt-1">{{ $message }}</div>
-            @enderror
         </div>
 
         <!-- Submit Button -->
         <button type="submit" class="btn btn-primary-tera w-100 mb-3">
-            Daftar Sekarang
+            Register
         </button>
 
         <!-- Back to Login Link -->
         <div class="text-center">
-            <span class="text-muted small">Sudah memiliki akun?</span>
+            <span class="text-muted small">Already have an account?</span>
             <a href="{{ route('login') }}" class="auth-link ms-1">
                 Log In
             </a>

@@ -57,24 +57,19 @@ class ClientDashboardController extends Controller
         $totalTerbayar = $invoices->sum(fn($inv) => $inv->total_terbayar);
         $nearestDueInvoice = $unpaidInvoices->sortBy('tgl_jatuh_tempo')->first();
 
-        // Statistik Katalog Unit (Hanya unit publik + unit milik mitra aktif, kecualikan unit mitra lain)
-        $totalJenisUnit = Unit::publik($activePelanggan)->count();
-        $totalStokTersedia = (int) Unit::publik($activePelanggan)->where('stok', '>', 0)->sum('stok');
-
-        // Perangkat Unggulan untuk Showcase Visual Landing Page (Mengutamakan Ready Stock)
-        $featuredUnits = Unit::publik($activePelanggan)
+        // Statistik & Showcase Katalog Unit (1 query tunggal untuk hemat round-trip DB)
+        $publikUnits = Unit::publik($activePelanggan)
             ->orderByRaw("CASE WHEN stok > 0 THEN 1 ELSE 2 END")
             ->orderBy('harga_sewa', 'asc')
-            ->take(6)
             ->get();
 
-        // Kategori publik untuk filter & quick-links
-        $daftarKategori = Unit::publik($activePelanggan)
-            ->select('kategori')
-            ->distinct()
-            ->whereNotNull('kategori')
-            ->where('kategori', '!=', '')
-            ->pluck('kategori');
+        $totalJenisUnit = $publikUnits->count();
+        $totalStokTersedia = (int) $publikUnits->where('stok', '>', 0)->sum('stok');
+        $featuredUnits = $publikUnits->take(6);
+        $daftarKategori = $publikUnits->pluck('kategori')
+            ->filter(fn ($k) => !empty($k))
+            ->unique()
+            ->values();
 
         // Keranjang saat ini
         $cart = session('cart', []);

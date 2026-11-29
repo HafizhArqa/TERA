@@ -13,10 +13,16 @@
     "routes": [
         {
             "src": "/(css|images|build)/(.*)",
+            "headers": {
+                "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
+            },
             "dest": "/$1/$2"
         },
         {
             "src": "/(favicon\\.ico|robots\\.txt)",
+            "headers": {
+                "Cache-Control": "public, max-age=86400"
+            },
             "dest": "/$1"
         },
         {

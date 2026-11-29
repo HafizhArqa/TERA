@@ -15,6 +15,21 @@ use Illuminate\Support\Facades\Schema;
 
 class ClientPortalService
 {
+    /** @var array<string, bool> */
+    private static array $schemaCache = [];
+
+    private static function cachedHasTable(string $table): bool
+    {
+        $key = 't:' . $table;
+        return self::$schemaCache[$key] ??= Schema::hasTable($table);
+    }
+
+    private static function cachedHasColumn(string $table, string $column): bool
+    {
+        $key = 'c:' . $table . '.' . $column;
+        return self::$schemaCache[$key] ??= Schema::hasColumn($table, $column);
+    }
+
     /**
      * Dapatkan daftar perusahaan aktif yang HANYA dimiliki oleh user yang sedang login.
      * Mencegah kebocoran profil mitra antar-pelanggan.
@@ -26,16 +41,21 @@ class ClientPortalService
             return collect();
         }
 
-        if (strtolower((string) $user->role) === 'admin') {
-            return Pelanggan::where('status_aktif', 'Aktif')
-                ->orderBy('id_pelanggan', 'asc')
-                ->get();
+        $attrKey = '_tera_daftar_pt_' . $user->id_user . '_' . strtolower((string) $user->role);
+        $req = app()->bound('request') ? request() : null;
+        if ($req && $req->attributes->has($attrKey)) {
+            return $req->attributes->get($attrKey);
         }
 
-        return Pelanggan::where('id_user', $user->id_user)
-            ->where('status_aktif', 'Aktif')
-            ->orderBy('id_pelanggan', 'asc')
-            ->get();
+        $result = strtolower((string) $user->role) === 'admin'
+            ? Pelanggan::where('status_aktif', 'Aktif')->orderBy('id_pelanggan', 'asc')->get()
+            : Pelanggan::where('id_user', $user->id_user)->where('status_aktif', 'Aktif')->orderBy('id_pelanggan', 'asc')->get();
+
+        if ($req) {
+            $req->attributes->set($attrKey, $result);
+        }
+
+        return $result;
     }
 
     /**
@@ -80,6 +100,13 @@ class ClientPortalService
 
         // 1. Cek jika user memilih salah satu entitas perusahaan miliknya sendiri di session
         $sessionPelangganId = self::getValidSessionPelangganId();
+        $attrKey = '_tera_active_pel_' . $user->id_user . '_' . ($sessionPelangganId ?? 'default');
+        $req = app()->bound('request') ? request() : null;
+        if ($req && $req->attributes->has($attrKey)) {
+            return $req->attributes->get($attrKey);
+        }
+
+        $resolved = null;
         if ($sessionPelangganId) {
             $selected = Pelanggan::where('id_pelanggan', $sessionPelangganId)
                 ->where('id_user', $user->id_user)
@@ -87,25 +114,26 @@ class ClientPortalService
                 ->first();
 
             if ($selected) {
-                return $selected;
+                $resolved = $selected;
+            } else {
+                // Jika record sudah dihapus admin / tidak lagi milik user ini / nonaktif, hapus dari session
+                session()->forget(['client_active_pelanggan_id', 'client_active_user_id']);
             }
-
-            // Jika record sudah dihapus admin / tidak lagi milik user ini / nonaktif, hapus dari session
-            session()->forget(['client_active_pelanggan_id', 'client_active_user_id']);
         }
 
-        // 2. Cari pelanggan yang tertaut langsung ke id_user ini
-        $byUserId = Pelanggan::where('id_user', $user->id_user)
-            ->orderByRaw("CASE WHEN status_aktif = 'Aktif' THEN 0 ELSE 1 END")
-            ->orderBy('id_pelanggan', 'asc')
-            ->first();
-
-        if ($byUserId) {
-            return $byUserId;
+        if (!$resolved) {
+            // 2. Cari pelanggan yang tertaut langsung ke id_user ini
+            $resolved = Pelanggan::where('id_user', $user->id_user)
+                ->orderByRaw("CASE WHEN status_aktif = 'Aktif' THEN 0 ELSE 1 END")
+                ->orderBy('id_pelanggan', 'asc')
+                ->first();
         }
 
-        // Tidak ada fallback ke Pelanggan lain: user baru/terhapus yang belum punya profil perusahaan harus 100% bersih
-        return null;
+        if ($req) {
+            $req->attributes->set($attrKey, $resolved);
+        }
+
+        return $resolved;
     }
 
     /**
@@ -274,19 +302,23 @@ class ClientPortalService
             return $inv->tgl_jatuh_tempo && $inv->tgl_jatuh_tempo->lte(now()->addDays(7));
         })->count();
 
-        $recentNotifLogs = InvoiceNotificationLog::with('invoice')
-            ->whereIn('id_pembayaran', $unpaidInvoices->pluck('id_pembayaran'))
-            ->latest('created_at')
-            ->take(5)
-            ->get();
+        $recentNotifLogs = $unpaidInvoices->isEmpty()
+            ? collect()
+            : InvoiceNotificationLog::with('invoice')
+                ->whereIn('id_pembayaran', $unpaidInvoices->pluck('id_pembayaran'))
+                ->latest('created_at')
+                ->take(5)
+                ->get();
 
-        // Sinkronisasi tiket SLA klien agar notifikasi lonceng klien selalu real-time
+        // Sinkronisasi tiket SLA klien agar notifikasi lonceng klien selalu real-time (throttled per 5 menit via lock file)
         $activeSlaTickets = collect();
         $activeSlaCount   = 0;
-        if (Schema::hasTable('sla_tickets')) {
+        if (self::cachedHasTable('sla_tickets')) {
             $pelIds = self::getRelevantPelangganIds();
             if (!empty($pelIds)) {
-                if (\Illuminate\Support\Facades\Cache::add('tera_sla_auto_sync_lock', true, 60)) {
+                $slaLockFile = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'tera-sla-auto-sync.lock';
+                if (!file_exists($slaLockFile) || (time() - (int) @filemtime($slaLockFile)) >= 300) {
+                    @file_put_contents($slaLockFile, (string) time());
                     SlaAutomationService::syncAllOpenTickets();
                 }
                 $slaQuery = SlaTicket::whereIn('id_pelanggan', $pelIds)
@@ -296,14 +328,14 @@ class ClientPortalService
                     })
                     ->orderByRaw("CASE WHEN status = 'Ditutup' THEN 1 ELSE 0 END")
                     ->orderBy('updated_at', 'desc');
-                $activeSlaCount   = (clone $slaQuery)->where('status', '!=', 'Ditutup')->count();
                 $activeSlaTickets = $slaQuery->take(4)->get();
+                $activeSlaCount   = $activeSlaTickets->where('status', '!=', 'Ditutup')->count();
             }
         }
 
         // Notifikasi perubahan bagian Penawaran oleh Admin khusus milik pelanggan ini
         $penawaranNotifs = collect();
-        if (Schema::hasTable('proyek_penawaran') && Schema::hasColumn('proyek_penawaran', 'client_notif_unread')) {
+        if (self::cachedHasTable('proyek_penawaran') && self::cachedHasColumn('proyek_penawaran', 'client_notif_unread')) {
             $clientRequestIds = self::getClientRequestsQuery()->pluck('id_request');
             if ($clientRequestIds->isNotEmpty()) {
                 $penawaranNotifs = ProyekPenawaran::with(['rentalRequest.kontrak'])

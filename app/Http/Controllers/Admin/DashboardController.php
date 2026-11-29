@@ -11,6 +11,7 @@ use App\Models\ActivityLog;
 use App\Models\RiwayatStatusUnit;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -19,20 +20,42 @@ class DashboardController extends Controller
      */
     public function index(Request $request)
     {
-        // 1. KPI Metrik Utama (Gunakan stok agregat jika kolom stok terisi)
-        $hasStockData           = Unit::where('stok_total', '>', 0)->exists();
-        $totalUnit              = $hasStockData ? (int) Unit::sum('stok_total') : Unit::count();
-        $unitTersedia           = $hasStockData ? (int) Unit::sum('stok') : Unit::where('status_unit', 'Tersedia')->count();
-        $unitDisewa             = $hasStockData ? (int) Unit::sum('stok_disewa') : Unit::where('status_unit', 'Disewa')->count();
-        $unitTerjual            = $hasStockData ? (int) Unit::sum('stok_terjual') : Unit::whereIn('status_unit', ['Terjual', 'Terjual Kredit', 'Lunas Kredit'])->count();
+        // 1. KPI Metrik Utama (Digabung menjadi 4 query agregasi untuk memangkas round-trip DB)
+        $unitAgg = DB::table('unit')->selectRaw("
+            COUNT(*) as total_rows,
+            COALESCE(SUM(CASE WHEN stok_total > 0 THEN 1 ELSE 0 END), 0) as stock_rows,
+            COALESCE(SUM(stok_total), 0) as sum_total,
+            COALESCE(SUM(stok), 0) as sum_stok,
+            COALESCE(SUM(stok_disewa), 0) as sum_disewa,
+            COALESCE(SUM(stok_terjual), 0) as sum_terjual,
+            COALESCE(SUM(CASE WHEN status_unit = 'Tersedia' THEN 1 ELSE 0 END), 0) as cnt_tersedia,
+            COALESCE(SUM(CASE WHEN status_unit = 'Disewa' THEN 1 ELSE 0 END), 0) as cnt_disewa,
+            COALESCE(SUM(CASE WHEN status_unit IN ('Terjual', 'Terjual Kredit', 'Lunas Kredit') THEN 1 ELSE 0 END), 0) as cnt_terjual
+        ")->first();
+
+        $hasStockData           = ((int) ($unitAgg->stock_rows ?? 0)) > 0;
+        $totalUnit              = $hasStockData ? (int) ($unitAgg->sum_total ?? 0) : (int) ($unitAgg->total_rows ?? 0);
+        $unitTersedia           = $hasStockData ? (int) ($unitAgg->sum_stok ?? 0) : (int) ($unitAgg->cnt_tersedia ?? 0);
+        $unitDisewa             = $hasStockData ? (int) ($unitAgg->sum_disewa ?? 0) : (int) ($unitAgg->cnt_disewa ?? 0);
+        $unitTerjual            = $hasStockData ? (int) ($unitAgg->sum_terjual ?? 0) : (int) ($unitAgg->cnt_terjual ?? 0);
+
         $totalPelanggan         = Pelanggan::count();
-        $kontrakAktif           = KontrakSewa::where('status_kontrak', 'Aktif')->count();
-        $totalNilaiKontrakAktif = KontrakSewa::where('status_kontrak', 'Aktif')->sum('nilai_kontrak');
 
-        $totalKasMasuk          = PembayaranInvoice::where('status_bayar', 'Lunas')->sum('total_tagihan');
-        $totalTagihanMenunggu   = PembayaranInvoice::whereIn('status_bayar', ['Menunggu', 'Menunggu Pembayaran', 'Terkirim'])->sum('total_tagihan');
+        $kontrakAgg = DB::table('kontrak_sewa')
+            ->where('status_kontrak', 'Aktif')
+            ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(nilai_kontrak), 0) as total_nilai')
+            ->first();
+        $kontrakAktif           = (int) ($kontrakAgg->cnt ?? 0);
+        $totalNilaiKontrakAktif = (float) ($kontrakAgg->total_nilai ?? 0);
 
-        // 2. Data Grafik Revenue 6 Bulan Terakhir Berdasarkan Transaksi & Invoice Riil
+        $invAgg = DB::table('pembayaran_invoice')->selectRaw("
+            COALESCE(SUM(CASE WHEN status_bayar = 'Lunas' THEN total_tagihan ELSE 0 END), 0) as kas_masuk,
+            COALESCE(SUM(CASE WHEN status_bayar IN ('Menunggu', 'Menunggu Pembayaran', 'Terkirim') THEN total_tagihan ELSE 0 END), 0) as tagihan_menunggu
+        ")->first();
+        $totalKasMasuk          = (float) ($invAgg->kas_masuk ?? 0);
+        $totalTagihanMenunggu   = (float) ($invAgg->tagihan_menunggu ?? 0);
+
+        // 2. Data Grafik Revenue 6 Bulan Terakhir (1 query tunggal, agregasi per bulan di PHP)
         $chartLabels = [];
         $chartDataJuta = [];
         $chartDataRaw = [];
@@ -42,28 +65,39 @@ class DashboardController extends Controller
             7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des'
         ];
 
-        // 6 bulan terakhir sampai bulan berjalan
-        $now = Carbon::now();
+        $windowStart = Carbon::now()->subMonths(5)->startOfMonth();
+        $recentInvoices = PembayaranInvoice::select(['tgl_jatuh_tempo', 'created_at', 'total_tagihan'])
+            ->where(function ($q) use ($windowStart) {
+                $q->where('tgl_jatuh_tempo', '>=', $windowStart)
+                  ->orWhere('created_at', '>=', $windowStart);
+            })
+            ->get();
+
+        $byDueMonth = [];
+        $byCreatedMonth = [];
+        foreach ($recentInvoices as $inv) {
+            $amt = (float) $inv->total_tagihan;
+            if ($inv->tgl_jatuh_tempo) {
+                $k = $inv->tgl_jatuh_tempo->format('Y-m');
+                $byDueMonth[$k] = ($byDueMonth[$k] ?? 0.0) + $amt;
+            }
+            if ($inv->created_at) {
+                $k = $inv->created_at->format('Y-m');
+                $byCreatedMonth[$k] = ($byCreatedMonth[$k] ?? 0.0) + $amt;
+            }
+        }
+
         for ($i = 5; $i >= 0; $i--) {
             $date = Carbon::now()->subMonths($i);
-            $year = $date->year;
-            $month = $date->month;
-            $label = $bulanIndo[$month] . ' ' . $year;
-            $chartLabels[] = $label;
+            $ymKey = $date->format('Y-m');
+            $chartLabels[] = $bulanIndo[$date->month] . ' ' . $date->year;
 
-            // Hitung total invoice yang jatuh tempo / diterbitkan pada bulan tersebut
-            $monthlySum = PembayaranInvoice::whereYear('tgl_jatuh_tempo', $year)
-                ->whereMonth('tgl_jatuh_tempo', $month)
-                ->sum('total_tagihan');
-
-            // Jika tidak ada di jatuh tempo, cek tgl dibuat
-            if ($monthlySum == 0) {
-                $monthlySum = PembayaranInvoice::whereYear('created_at', $year)
-                    ->whereMonth('created_at', $month)
-                    ->sum('total_tagihan');
+            $monthlySum = (float) ($byDueMonth[$ymKey] ?? 0.0);
+            if ($monthlySum == 0.0) {
+                $monthlySum = (float) ($byCreatedMonth[$ymKey] ?? 0.0);
             }
 
-            $chartDataRaw[] = (float) $monthlySum;
+            $chartDataRaw[] = $monthlySum;
             $chartDataJuta[] = round($monthlySum / 1000000, 2);
         }
 
@@ -72,14 +106,19 @@ class DashboardController extends Controller
         $targetBulanan = 150000000; // Rp 150.000.000 target bulanan
         $persenTercapai = $targetBulanan > 0 ? min(100, round(($currentMonthSum / $targetBulanan) * 100, 1)) : 0;
 
-        // 4. Aktivitas Terkini (Menggabungkan ActivityLog transaksi dan RiwayatStatusUnit)
-        $activityLogs = ActivityLog::with(['kontrak', 'rentalRequest.pelanggan'])
+        // 4. Riwayat Aktivitas Admin (2 query gabungan untuk widget Terkini sekaligus Modal Audit Trail)
+        $fullActivityLogs = ActivityLog::with(['kontrak.pelanggan', 'rentalRequest.pelanggan', 'user'])
             ->orderBy('created_at', 'desc')
-            ->limit(5)
+            ->limit(50)
+            ->get();
+
+        $fullUnitLogs = RiwayatStatusUnit::with(['unit', 'admin'])
+            ->orderBy('tanggal_perubahan', 'desc')
+            ->limit(50)
             ->get();
 
         $aktivitasTerkini = [];
-        foreach ($activityLogs as $log) {
+        foreach ($fullActivityLogs->take(5) as $log) {
             $aktivitasTerkini[] = (object) [
                 'judul'        => $log->aksi ?: ($log->aktivitas ?? 'Aktivitas Transaksi'),
                 'keterangan'   => $log->deskripsi ?: ($log->kontrak->judul_proyek ?? 'Transaksi Sistem'),
@@ -90,14 +129,8 @@ class DashboardController extends Controller
             ];
         }
 
-        // Jika kurang dari 5, tambahkan dari riwayat unit
         if (count($aktivitasTerkini) < 5) {
-            $unitLogs = RiwayatStatusUnit::with(['unit', 'admin'])
-                ->orderBy('tanggal_perubahan', 'desc')
-                ->limit(5 - count($aktivitasTerkini))
-                ->get();
-
-            foreach ($unitLogs as $ul) {
+            foreach ($fullUnitLogs->take(5 - count($aktivitasTerkini)) as $ul) {
                 $aktivitasTerkini[] = (object) [
                     'judul'        => ($ul->unit->nama_unit ?? 'Unit') . ' (' . $ul->status_baru . ')',
                     'keterangan'   => $ul->keterangan ?: 'Perubahan status operasional unit',
@@ -108,17 +141,6 @@ class DashboardController extends Controller
                 ];
             }
         }
-
-        // 4b. Riwayat Lengkap Aktivitas Admin untuk Modal Audit Trail
-        $fullActivityLogs = ActivityLog::with(['kontrak.pelanggan', 'rentalRequest.pelanggan', 'user'])
-            ->orderBy('created_at', 'desc')
-            ->limit(100)
-            ->get();
-
-        $fullUnitLogs = RiwayatStatusUnit::with(['unit', 'admin'])
-            ->orderBy('tanggal_perubahan', 'desc')
-            ->limit(100)
-            ->get();
 
         $allAdminLogs = collect();
         foreach ($fullActivityLogs as $log) {

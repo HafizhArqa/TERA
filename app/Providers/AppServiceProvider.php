@@ -43,6 +43,18 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-pelanggan', fn (User $user): bool => strtolower((string) $user->role) === 'pelanggan');
 
         View::composer('layouts.admin', function ($view) {
+            $isVercel = isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']);
+            $notifCacheFile = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'tera-admin-notif-v1.cache';
+
+            if ($isVercel && file_exists($notifCacheFile) && (time() - (int) @filemtime($notifCacheFile)) < 20) {
+                $cached = @json_decode((string) @file_get_contents($notifCacheFile), true);
+                if (is_array($cached) && isset($cached['items']) && is_array($cached['items'])) {
+                    $view->with('adminNotifications', $cached['items']);
+                    $view->with('adminNotificationCount', count($cached['items']));
+                    return;
+                }
+            }
+
             $notifications = [];
             $notificationCount = 0;
 
@@ -138,34 +150,40 @@ class AppServiceProvider extends ServiceProvider
                     ];
                 }
 
-                // 5. Tiket SLA Klien Aktif / Mendekati Batas / Eskalasi Otomatis (throttled per 60 detik)
-                if (Schema::hasTable('sla_tickets')) {
-                    if (\Illuminate\Support\Facades\Cache::add('tera_sla_auto_sync_lock', true, 60)) {
-                        SlaAutomationService::syncAllOpenTickets();
-                    }
-                    $activeSlaTickets = SlaTicket::with('pelanggan')
-                        ->whereNotIn('status', ['Selesai', 'Ditutup'])
-                        ->orderBy('eskalasi_level', 'desc')
-                        ->orderBy('batas_selesai_at', 'asc')
-                        ->limit(6)
-                        ->get();
+                // 5. Tiket SLA Klien Aktif / Mendekati Batas / Eskalasi Otomatis (throttled per 5 menit via lock file)
+                $slaLockFile = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'tera-sla-auto-sync.lock';
+                $shouldSyncSla = !file_exists($slaLockFile) || (time() - (int) @filemtime($slaLockFile)) >= 300;
+                if ($shouldSyncSla) {
+                    @file_put_contents($slaLockFile, (string) time());
+                    SlaAutomationService::syncAllOpenTickets();
+                }
 
-                    foreach ($activeSlaTickets as $sla) {
-                        $pelName = $sla->pelanggan?->nama_perusahaan ?: 'Klien';
-                        $isUrgent = $sla->is_breached || $sla->prioritas === 'Kritis';
-                        $notifications[] = [
-                            'type'  => 'sla_ticket',
-                            'title' => $sla->is_breached ? 'Eskalasi SLA Breach' : ('Tiket SLA ' . $sla->prioritas),
-                            'desc'  => "{$sla->nomor_tiket} ({$pelName}) — {$sla->judul} ({$sla->sisa_waktu_label})",
-                            'time'  => $sla->created_at ? $sla->created_at->diffForHumans() : 'Baru saja',
-                            'url'   => route('admin.transaksi.index', ['tab' => 'sla', 'search' => $sla->nomor_tiket]),
-                            'icon'  => $isUrgent ? 'bi-shield-exclamation' : 'bi-headset',
-                            'color' => $isUrgent ? 'danger' : ($sla->is_at_risk ? 'warning' : 'primary'),
-                        ];
-                    }
+                $activeSlaTickets = SlaTicket::with('pelanggan')
+                    ->whereNotIn('status', ['Selesai', 'Ditutup'])
+                    ->orderBy('eskalasi_level', 'desc')
+                    ->orderBy('batas_selesai_at', 'asc')
+                    ->limit(6)
+                    ->get();
+
+                foreach ($activeSlaTickets as $sla) {
+                    $pelName = $sla->pelanggan?->nama_perusahaan ?: 'Klien';
+                    $isUrgent = $sla->is_breached || $sla->prioritas === 'Kritis';
+                    $notifications[] = [
+                        'type'  => 'sla_ticket',
+                        'title' => $sla->is_breached ? 'Eskalasi SLA Breach' : ('Tiket SLA ' . $sla->prioritas),
+                        'desc'  => "{$sla->nomor_tiket} ({$pelName}) — {$sla->judul} ({$sla->sisa_waktu_label})",
+                        'time'  => $sla->created_at ? $sla->created_at->diffForHumans() : 'Baru saja',
+                        'url'   => route('admin.transaksi.index', ['tab' => 'sla', 'search' => $sla->nomor_tiket]),
+                        'icon'  => $isUrgent ? 'bi-shield-exclamation' : 'bi-headset',
+                        'color' => $isUrgent ? 'danger' : ($sla->is_at_risk ? 'warning' : 'primary'),
+                    ];
                 }
 
                 $notificationCount = count($notifications);
+
+                if ($isVercel) {
+                    @file_put_contents($notifCacheFile, json_encode(['items' => $notifications]));
+                }
             } catch (\Throwable $e) {
                 // Fail-safe gracefully if DB is offline or tables not migrated yet
             }

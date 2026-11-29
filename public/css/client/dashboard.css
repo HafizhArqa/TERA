@@ -812,6 +812,8 @@ body {
 .client-welcome-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 0.5rem;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.15);
@@ -1298,6 +1300,8 @@ body {
     font-size: 0.85rem;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 0.5rem;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -1328,6 +1332,8 @@ body {
     font-size: 0.85rem;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 0.5rem;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -1747,6 +1753,8 @@ body {
 .btn-download-isr {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 0.5rem;
     padding: 0.55rem 1rem;
     border: 1px solid var(--tera-client-border-dark);
@@ -2192,6 +2200,8 @@ textarea.form-control {
     font-weight: 500;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 0.5rem;
     cursor: pointer;
     font-family: inherit;
@@ -2562,6 +2572,8 @@ textarea.form-control {
 .client-hero-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 0.5rem;
     padding: 0.35rem 0.85rem;
     background: rgba(255, 255, 255, 0.1);

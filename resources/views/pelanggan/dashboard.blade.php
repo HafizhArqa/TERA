@@ -500,11 +500,11 @@
                                 @csrf
                                 <input type="hidden" name="durasi_bulan" value="12">
                                 <input type="hidden" name="jumlah" value="1">
-                                <button type="submit" name="redirect_checkout" value="0" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold flex-fill">
-                                    <i class="bi bi-cart-plus me-1"></i> + Keranjang
+                                <button type="submit" name="redirect_checkout" value="0" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold flex-fill d-inline-flex align-items-center justify-content-center text-center gap-1">
+                                    <i class="bi bi-cart-plus"></i> <span>+ Keranjang</span>
                                 </button>
-                                <button type="submit" name="redirect_checkout" value="1" class="btn btn-primary rounded-pill px-3 py-2 fw-semibold flex-fill">
-                                    Sewa Sekarang <i class="bi bi-arrow-right ms-1"></i>
+                                <button type="submit" name="redirect_checkout" value="1" class="btn btn-primary rounded-pill px-3 py-2 fw-semibold flex-fill d-inline-flex align-items-center justify-content-center text-center gap-1">
+                                    <span>Sewa Sekarang</span> <i class="bi bi-arrow-right"></i>
                                 </button>
                             </form>
                         </div>

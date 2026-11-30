@@ -301,8 +301,8 @@
 <div class="container-fluid px-0 transaksi-page">
 
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
-        <div>
-            <h1 class="h3 fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+        <div class="min-w-0">
+            <h1 class="h3 fw-bold text-dark mb-1 d-flex align-items-center flex-wrap gap-2">
                 <span>Transaksi PT Utama Telekomindo</span>
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill fs-6 px-3 py-1">B2B Portal</span>
             </h1>
@@ -312,47 +312,62 @@
         </div>
 
         <a href="{{ route('admin.transaksi.create') }}"
-           class="btn btn-primary fw-semibold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2"
+           class="btn btn-primary fw-semibold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2 transaksi-create-btn flex-shrink-0"
            style="font-size: 0.875rem;">
             <i class="bi bi-plus-circle-fill"></i>
             <span>Buat Transaksi Baru</span>
         </a>
     </div>
 
-    <!-- Main Navigation Segmented Tabs (Full-Width Ujung ke Ujung) -->
+    <!-- Main Navigation Segmented Tabs (Full-Width Desktop, Stacked Card Mobile) -->
     <div class="mb-4">
-        <div class="transaksi-main-nav shadow-xs w-100">
+        <div class="transaksi-main-nav shadow-xs w-100" role="tablist" aria-label="Kategori Modul Transaksi">
             <a href="{{ route('admin.transaksi.index', ['tab' => 'sewa', 'status' => $currentFilter, 'search' => $search]) }}"
-               class="nav-tab-pill flex-fill justify-content-center {{ $currentTab === 'sewa' ? 'active' : '' }}">
-                <i class="bi bi-arrow-repeat fs-6"></i>
-                <span>Sewa (Rental B2B)</span>
-                <span class="badge {{ $currentTab === 'sewa' ? 'bg-white text-primary' : 'bg-primary text-white' }} rounded-pill px-2">
-                    {{ $totalKontrak }} Kontrak
+               class="nav-tab-pill {{ $currentTab === 'sewa' ? 'active' : '' }}"
+               aria-current="{{ $currentTab === 'sewa' ? 'page' : 'false' }}">
+                <span class="nav-tab-main">
+                    <i class="bi bi-arrow-repeat fs-6"></i>
+                    <span class="nav-tab-label">Sewa (Rental B2B)</span>
                 </span>
-                @if(($permintaanBaru ?? 0) > 0)
-                    <span class="badge bg-danger rounded-pill px-2">{{ $permintaanBaru }} Baru</span>
-                @endif
+                <span class="nav-tab-badges">
+                    <span class="badge {{ $currentTab === 'sewa' ? 'bg-white text-primary' : 'bg-primary text-white' }} rounded-pill">
+                        {{ $totalKontrak }} Kontrak
+                    </span>
+                    @if(($permintaanBaru ?? 0) > 0)
+                        <span class="badge bg-danger rounded-pill">{{ $permintaanBaru }} Baru</span>
+                    @endif
+                </span>
             </a>
 
             <a href="{{ route('admin.transaksi.index', ['tab' => 'jual_lepas', 'status' => $currentFilter, 'search' => $search]) }}"
-               class="nav-tab-pill flex-fill justify-content-center {{ $currentTab === 'jual_lepas' ? 'active' : '' }}">
-                <i class="bi bi-bag-check-fill fs-6"></i>
-                <span>Jual Lepas (Outright)</span>
-                <span class="badge {{ $currentTab === 'jual_lepas' ? 'bg-white text-primary' : 'bg-secondary text-white' }} rounded-pill px-2">
-                    {{ $totalJualLepas }} Unit
+               class="nav-tab-pill {{ $currentTab === 'jual_lepas' ? 'active' : '' }}"
+               aria-current="{{ $currentTab === 'jual_lepas' ? 'page' : 'false' }}">
+                <span class="nav-tab-main">
+                    <i class="bi bi-bag-check-fill fs-6"></i>
+                    <span class="nav-tab-label">Jual Lepas (Outright)</span>
+                </span>
+                <span class="nav-tab-badges">
+                    <span class="badge {{ $currentTab === 'jual_lepas' ? 'bg-white text-primary' : 'bg-secondary text-white' }} rounded-pill">
+                        {{ $totalJualLepas }} Unit
+                    </span>
                 </span>
             </a>
 
             <a href="{{ route('admin.transaksi.index', ['tab' => 'sla']) }}"
-               class="nav-tab-pill flex-fill justify-content-center {{ $currentTab === 'sla' ? 'active' : '' }}">
-                <i class="bi bi-shield-check fs-6"></i>
-                <span>Monitoring SLA</span>
-                <span class="badge {{ $currentTab === 'sla' ? 'bg-white text-primary' : 'bg-primary text-white' }} rounded-pill px-2">
-                    SLA {{ $slaMetrics['compliance_persen'] ?? 100 }}%
+               class="nav-tab-pill {{ $currentTab === 'sla' ? 'active' : '' }}"
+               aria-current="{{ $currentTab === 'sla' ? 'page' : 'false' }}">
+                <span class="nav-tab-main">
+                    <i class="bi bi-shield-check fs-6"></i>
+                    <span class="nav-tab-label">Monitoring SLA</span>
                 </span>
-                @if(($slaMetrics['aktif'] ?? 0) > 0)
-                    <span class="badge bg-danger rounded-pill px-2">{{ $slaMetrics['aktif'] }} Aktif</span>
-                @endif
+                <span class="nav-tab-badges">
+                    <span class="badge {{ $currentTab === 'sla' ? 'bg-white text-primary' : 'bg-primary text-white' }} rounded-pill">
+                        SLA {{ $slaMetrics['compliance_persen'] ?? 100 }}%
+                    </span>
+                    @if(($slaMetrics['aktif'] ?? 0) > 0)
+                        <span class="badge bg-danger rounded-pill">{{ $slaMetrics['aktif'] }} Aktif</span>
+                    @endif
+                </span>
             </a>
         </div>
     </div>
@@ -453,9 +468,9 @@
 
         {{-- ── Tabel Jual Lepas (Spaced Floating Card Rows) ── --}}
         <div id="sectionDaftarJualLepas" class="card border-0 bg-white rounded-4 shadow-sm overflow-hidden mb-4">
-            <div class="p-4 border-bottom d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div class="p-3 p-md-4 border-bottom d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                    <h5 class="fw-bold text-dark mb-0 d-flex align-items-center flex-wrap gap-2">
                         <i class="bi bi-bag-check-fill text-primary"></i>
                         <span>Daftar Transaksi Jual Lepas (Outright Sale)</span>
                         <span class="badge bg-primary rounded-pill px-2">{{ $transaksi->total() }}</span>
@@ -474,16 +489,16 @@
                         </a>
                     @endforeach
                 </div>
-                <form action="{{ route('admin.transaksi.index') }}" method="GET" class="d-flex gap-2">
+                <form action="{{ route('admin.transaksi.index') }}" method="GET" class="transaksi-search-form">
                     <input type="hidden" name="tab" value="jual_lepas">
                     @if($currentFilter !== 'Semua')<input type="hidden" name="status" value="{{ $currentFilter }}">@endif
-                    <div class="position-relative">
+                    <div class="transaksi-search-input-wrap">
                         <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
-                        <input type="text" name="search" class="form-control rounded-3 ps-5" style="width: 250px; height: 38px; font-size: 0.84rem; background: #ffffff; border-color: #cbd5e1;" placeholder="Cari No Transaksi, PT..." value="{{ $search }}">
+                        <input type="text" name="search" class="form-control rounded-3 ps-5 transaksi-search-input" placeholder="Cari No Transaksi, PT..." value="{{ $search }}">
                     </div>
-                    <button type="submit" class="btn btn-primary rounded-3 px-3 fw-semibold" style="height: 38px; font-size: 0.84rem;">Cari</button>
+                    <button type="submit" class="btn btn-primary rounded-3 px-3 fw-semibold flex-shrink-0" style="height: 38px; font-size: 0.84rem;">Cari</button>
                     @if($search)
-                        <a href="{{ route('admin.transaksi.index', ['tab' => 'jual_lepas', 'status' => $currentFilter]) }}" class="btn btn-light border rounded-3 px-3 d-flex align-items-center" style="height: 38px;" title="Reset Pencarian">
+                        <a href="{{ route('admin.transaksi.index', ['tab' => 'jual_lepas', 'status' => $currentFilter]) }}" class="btn btn-light border rounded-3 px-3 d-flex align-items-center flex-shrink-0" style="height: 38px;" title="Reset Pencarian">
                             <i class="bi bi-x fs-5"></i>
                         </a>
                     @endif
@@ -646,7 +661,7 @@
                     Service Level Agreement yang terhubung antara Portal Klien, kontrak sewa, dan Tim Teknis PT Utama Telekomindo.
                 </p>
             </div>
-            <div class="d-flex flex-row align-items-center gap-2 flex-nowrap flex-shrink-0">
+            <div class="d-flex flex-row align-items-center gap-2 flex-wrap flex-md-nowrap flex-shrink-0 sla-header-actions">
                 <form action="{{ route('admin.sla.sync') }}" method="POST" class="m-0 flex-shrink-0">
                     @csrf
                     <button type="submit" class="btn btn-outline-primary btn-sm rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2 text-nowrap">
@@ -746,7 +761,7 @@
         <section id="sectionBiayaSlaKontrak" class="card shadow-sm border rounded-3 overflow-hidden mb-4">
             <header class="card-header bg-white p-3 px-4 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
                 <div>
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center flex-wrap gap-2">
                         <h2 class="h6 fw-bold text-dark mb-0">Biaya &amp; Penalti SLA per Kontrak Aktif</h2>
                         <span class="badge bg-primary text-white rounded-pill px-2 py-1 fw-semibold" style="font-size: 0.72rem;">
                             {{ $slaKontrakList->count() }} Kontrak
@@ -880,7 +895,7 @@
                                                 <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Contoh: Laporan uptime site bulan ini 95%">
                                             </div>
                                         </div>
-                                        <div class="modal-footer bg-light border-top px-4 py-3 d-flex justify-content-between align-items-center gap-2">
+                                        <div class="modal-footer bg-light border-top px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                                             @if($fin['is_manual'])
                                                 <button type="submit" name="reset_auto" value="1" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
                                                     Reset ke Tiket
@@ -888,7 +903,7 @@
                                             @else
                                                 <span></span>
                                             @endif
-                                            <div class="d-flex gap-2">
+                                            <div class="d-flex flex-wrap gap-2">
                                                 <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
                                                 <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">Simpan &amp; Terapkan Biaya SLA</button>
                                             </div>
@@ -985,15 +1000,15 @@
                                                 <input type="text" name="label_layanan" class="form-control" value="{{ $pol->label_layanan }}" required maxlength="120">
                                             </div>
                                             <div class="row g-3 mb-3">
-                                                <div class="col-4">
+                                                <div class="col-12 col-sm-4">
                                                     <label class="form-label">Respon (Menit)</label>
                                                     <input type="number" name="target_respon_menit" class="form-control" value="{{ $pol->target_respon_menit }}" min="5" max="2880" required>
                                                 </div>
-                                                <div class="col-4">
+                                                <div class="col-12 col-sm-4">
                                                     <label class="form-label">Selesai (Jam)</label>
                                                     <input type="number" name="target_selesai_jam" class="form-control" value="{{ $pol->target_selesai_jam }}" min="1" max="720" required>
                                                 </div>
-                                                <div class="col-4">
+                                                <div class="col-12 col-sm-4">
                                                     <label class="form-label">Uptime (%)</label>
                                                     <input type="number" step="0.1" name="target_uptime_persen" class="form-control" value="{{ $pol->target_uptime_persen }}" min="80" max="100" required>
                                                 </div>
@@ -1027,7 +1042,7 @@
             <header class="card-header bg-white p-3 px-4 border-bottom">
                 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
                     <div>
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
                             <h2 class="h6 fw-bold text-dark mb-0">Daftar Tiket &amp; Monitoring SLA</h2>
                             <span class="badge bg-primary text-white rounded-pill px-2 py-1 fw-semibold" style="font-size: 0.72rem;">
                                 {{ $slaTickets->count() }} Tiket
@@ -1038,7 +1053,7 @@
                         </p>
                     </div>
 
-                    <form action="{{ route('admin.transaksi.index') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2 m-0">
+                    <form action="{{ route('admin.transaksi.index') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2 m-0 sla-filter-form">
                         <input type="hidden" name="tab" value="sla">
                         <select name="sla_status" class="form-select form-select-sm rounded-3" style="width: auto; min-width: 150px;" onchange="this.form.submit()">
                             @foreach(['Semua' => 'Semua Status', 'Aktif' => 'Tiket Aktif', 'Terbuka' => 'Terbuka', 'Direspon' => 'Direspon', 'Dalam Penanganan' => 'Dalam Penanganan', 'Penggantian Unit' => 'Penggantian Unit', 'Breach' => 'Lewat SLA / Breach', 'Selesai' => 'Selesai', 'Ditutup' => 'Ditutup'] as $val => $lbl)
@@ -1473,9 +1488,9 @@
         @if(isset($rentalRequests) && $rentalRequests->count() > 0)
             <!-- SEKSI TABEL PERMOHONAN SEWA BARU / LEADS (Spaced Floating Card Rows) -->
             <div id="sectionPermintaanLeads" class="card border-0 bg-white rounded-4 shadow-sm overflow-hidden mb-4">
-                <div class="p-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="p-3 p-md-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>
-                        <h5 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                        <h5 class="fw-bold text-dark mb-1 d-flex align-items-center flex-wrap gap-2">
                             <i class="bi bi-inbox-fill text-primary"></i>
                             <span>Permohonan Sewa Masuk (Penentuan Pemenang Tender)</span>
                             <span class="badge bg-primary rounded-pill px-2">{{ $rentalRequests->total() }}</span>
@@ -1611,9 +1626,9 @@
         <!-- SEKSI TABEL DAFTAR KONTRAK SEWA BERJALAN (Spaced Floating Card Rows) -->
         <div id="sectionDaftarKontrak" class="card border-0 bg-white rounded-4 shadow-sm overflow-hidden mb-4">
             <!-- Header Judul Tabel -->
-            <div class="p-4 border-bottom d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div class="p-3 p-md-4 border-bottom d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                    <h5 class="fw-bold text-dark mb-0 d-flex align-items-center flex-wrap gap-2">
                         <i class="bi bi-file-earmark-check-fill text-primary"></i>
                         <span>Daftar Kontrak Sewa Berjalan</span>
                         <span class="badge bg-primary rounded-pill px-2">{{ $transaksi->total() }}</span>
@@ -1633,20 +1648,20 @@
                     @endforeach
                 </div>
 
-                <div>
-                    <form action="{{ route('admin.transaksi.index') }}" method="GET" class="d-flex gap-2">
+                <div class="transaksi-search-box">
+                    <form action="{{ route('admin.transaksi.index') }}" method="GET" class="transaksi-search-form">
                         <input type="hidden" name="tab" value="sewa">
                         @if($currentFilter !== 'Semua')
                             <input type="hidden" name="status" value="{{ $currentFilter }}">
                         @endif
-                        <div class="position-relative">
+                        <div class="transaksi-search-input-wrap">
                             <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
-                            <input type="text" name="search" class="form-control rounded-3 ps-5" style="width: 260px; height: 38px; font-size: 0.84rem; background: #ffffff; border-color: #cbd5e1;"
+                            <input type="text" name="search" class="form-control rounded-3 ps-5 transaksi-search-input"
                                    placeholder="Cari No Kontrak, PT, Proyek..." value="{{ $search }}">
                         </div>
-                        <button type="submit" class="btn btn-primary rounded-3 px-3 fw-semibold" style="height: 38px; font-size: 0.84rem;">Cari</button>
+                        <button type="submit" class="btn btn-primary rounded-3 px-3 fw-semibold flex-shrink-0" style="height: 38px; font-size: 0.84rem;">Cari</button>
                         @if($search)
-                            <a href="{{ route('admin.transaksi.index', ['tab' => 'sewa', 'status' => $currentFilter]) }}" class="btn btn-light border rounded-3 px-3 d-flex align-items-center" style="height: 38px;" title="Reset Pencarian">
+                            <a href="{{ route('admin.transaksi.index', ['tab' => 'sewa', 'status' => $currentFilter]) }}" class="btn btn-light border rounded-3 px-3 d-flex align-items-center flex-shrink-0" style="height: 38px;" title="Reset Pencarian">
                                 <i class="bi bi-x fs-5"></i>
                             </a>
                         @endif

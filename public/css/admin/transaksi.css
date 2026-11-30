@@ -4,33 +4,75 @@
  */
 
 /* ── Main Nav Segmented Tabs (Full-Width Ujung ke Ujung) ── */
+.transaksi-page {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
 .transaksi-main-nav {
     display: flex;
     width: 100%;
-    align-items: center;
+    max-width: 100%;
+    align-items: stretch;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     padding: 5px;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     gap: 6px;
+    box-sizing: border-box;
 }
 
 .nav-tab-pill {
     display: inline-flex;
     flex: 1 1 0;
+    min-width: 0;
     justify-content: center;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.65rem 1.25rem;
+    gap: 0.55rem;
+    padding: 0.65rem 1rem;
     border-radius: 9px;
-    font-size: 0.88rem;
+    font-size: 0.87rem;
     font-weight: 600;
     color: #475569;
     text-decoration: none;
     transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
     white-space: nowrap;
     text-align: center;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.nav-tab-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.nav-tab-main i {
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.nav-tab-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-tab-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.nav-tab-badges .badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.25;
+    padding: 0.32em 0.62em;
+    white-space: nowrap;
 }
 
 .nav-tab-pill:hover {
@@ -47,6 +89,31 @@
 
 .nav-tab-pill.active i {
     color: #ffffff !important;
+}
+
+/* ── Search Input Responsive Helper ── */
+.transaksi-search-box {
+    flex-shrink: 0;
+}
+
+.transaksi-search-form {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.transaksi-search-input-wrap {
+    position: relative;
+    min-width: 0;
+}
+
+.transaksi-search-input {
+    width: 255px;
+    height: 38px;
+    font-size: 0.84rem;
+    background: #ffffff;
+    border-color: #cbd5e1;
 }
 
 /* ── Category / Status Tab Buttons ── */
@@ -672,6 +739,25 @@
 /* =========================================================
    MOBILE & TABLET RESPONSIVENESS — MODUL TRANSAKSI SEWA
    ========================================================= */
+@media (max-width: 1199.98px) and (min-width: 992px) {
+    .transaksi-main-nav {
+        gap: 5px;
+        padding: 5px;
+    }
+
+    .nav-tab-pill {
+        padding: 0.58rem 0.65rem;
+        font-size: 0.8rem;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+    }
+
+    .nav-tab-badges .badge {
+        font-size: 0.68rem;
+        padding: 0.28em 0.52em;
+    }
+}
+
 @media (max-width: 991.98px) {
     .transaksi-page .page-header {
         flex-direction: column !important;
@@ -682,6 +768,78 @@
     .transaksi-page .btn-create {
         width: 100%;
         justify-content: center;
+    }
+
+    /* Segmented 3-tab bar -> Stacked full-width cards (zero overflow, 100% clickable) */
+    .transaksi-main-nav {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: 6px !important;
+        gap: 6px !important;
+        overflow: visible !important;
+        border-radius: 14px !important;
+    }
+
+    .nav-tab-pill {
+        display: flex !important;
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        min-height: 46px;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 0.6rem !important;
+        padding: 0.68rem 0.9rem !important;
+        font-size: 0.85rem !important;
+        white-space: normal !important;
+        text-align: left !important;
+        background-color: #f8fafc;
+        border: 1px solid #e8edf4;
+    }
+
+    .nav-tab-pill:hover {
+        background-color: #f1f5f9;
+        border-color: #cbd5e1;
+    }
+
+    .nav-tab-pill.active {
+        border-color: #2563eb !important;
+    }
+
+    .nav-tab-main {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 0.55rem;
+    }
+
+    .nav-tab-label {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: unset;
+        line-height: 1.25;
+        overflow-wrap: break-word;
+    }
+
+    .nav-tab-badges {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        flex-shrink: 0;
+    }
+
+    .transaksi-search-box,
+    .transaksi-search-form {
+        width: 100%;
+    }
+
+    .transaksi-search-input-wrap {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .transaksi-search-input {
+        width: 100% !important;
     }
 
     .transaksi-tabs {
@@ -702,6 +860,42 @@
 }
 
 @media (max-width: 767.98px) {
+    .transaksi-create-btn {
+        width: 100% !important;
+        justify-content: center !important;
+    }
+
+    .sla-header-actions {
+        width: 100%;
+        flex-wrap: wrap !important;
+    }
+
+    .sla-header-actions > form,
+    .sla-header-actions > button {
+        flex: 1 1 auto;
+    }
+
+    .sla-header-actions > form > button,
+    .sla-header-actions > button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .sla-filter-form {
+        width: 100%;
+    }
+
+    .sla-filter-form .form-select,
+    .sla-filter-form .input-group {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 100%;
+    }
+
+    .pelanggan-table-container {
+        padding: 0.65rem 0.65rem 0.85rem;
+    }
+
     .transaksi-page .kpi-card {
         padding: 1rem !important;
     }
@@ -753,5 +947,18 @@
     .transaksi-page .table th[style*="max-width"],
     .transaksi-page .table td[style*="max-width"] {
         max-width: 210px !important;
+    }
+}
+
+@media (max-width: 399.98px) {
+    .nav-tab-pill {
+        padding: 0.6rem 0.72rem !important;
+        font-size: 0.81rem !important;
+        gap: 0.45rem !important;
+    }
+
+    .nav-tab-badges .badge {
+        font-size: 0.67rem !important;
+        padding: 0.28em 0.52em !important;
     }
 }

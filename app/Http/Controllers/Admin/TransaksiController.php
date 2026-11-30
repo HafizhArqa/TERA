@@ -270,7 +270,7 @@ class TransaksiController extends Controller
     public function create()
     {
         $availablePelanggan = Pelanggan::where('status_aktif', 'Aktif')->orderBy('nama_perusahaan')->get();
-        $availableUnits     = Unit::orderByRaw("CASE WHEN is_internal = 0 OR is_internal IS NULL THEN 0 ELSE 1 END")
+        $availableUnits     = Unit::orderByRaw("CASE WHEN is_internal = false OR is_internal IS NULL THEN 0 ELSE 1 END")
             ->orderByRaw("CASE WHEN stok > 0 THEN 0 ELSE 1 END")
             ->orderBy('kategori', 'asc')
             ->orderBy('nama_unit', 'asc')

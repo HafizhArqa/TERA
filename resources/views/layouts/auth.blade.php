@@ -791,6 +791,12 @@
             setTimeout(() => toast.closest('.auth-toast-stage')?.remove(), 250);
         }
 
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });
+
         document.addEventListener('DOMContentLoaded', function () {
             const toast = document.getElementById('authPageToast');
             if (!toast) return;

@@ -63,9 +63,9 @@ class UnitController extends Controller
         // 5. Filter Visibilitas (Publik / Khusus Admin)
         if ($request->filled('visibilitas')) {
             if ($request->visibilitas === 'publik') {
-                $query->where('is_internal', 0);
+                $query->where('is_internal', false);
             } elseif ($request->visibilitas === 'internal') {
-                $query->where('is_internal', 1);
+                $query->where('is_internal', true);
             }
         }
 

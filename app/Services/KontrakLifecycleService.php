@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
+use App\Models\KontrakAddendum;
 use App\Models\KontrakSewa;
 use App\Models\Pelanggan;
 use App\Models\PembayaranInvoice;
@@ -227,6 +228,10 @@ class KontrakLifecycleService
             $proyek->tahap_proses = 'Pemenang Tender / Persiapan Instalasi';
         }
         $proyek->save();
+
+        KontrakAddendum::where('id_request', $proyek->id_request)
+            ->whereNull('id_kontrak')
+            ->update(['id_kontrak' => $kontrak->id_kontrak]);
 
         $namaMitraPinjam = $pelanggan->nama_perusahaan ?: $proyek->nama_klien;
         foreach ($proyek->items as $item) {

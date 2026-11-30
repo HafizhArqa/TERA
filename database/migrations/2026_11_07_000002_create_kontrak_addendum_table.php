@@ -14,7 +14,7 @@ return new class extends Migration
         if (!Schema::hasTable('kontrak_addendum')) {
             Schema::create('kontrak_addendum', function (Blueprint $table) {
                 $table->id('id_addendum');
-                $table->unsignedBigInteger('id_kontrak');
+                $table->unsignedBigInteger('id_kontrak')->nullable();
                 $table->unsignedBigInteger('id_request');
                 $table->string('nomor_addendum', 100);
                 $table->string('judul_addendum', 150)->nullable();

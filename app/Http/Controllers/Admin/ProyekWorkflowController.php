@@ -545,6 +545,10 @@ class ProyekWorkflowController extends Controller
 
                 $kontrak = KontrakSewa::create($validated);
                 $proyek->id_kontrak = $kontrak->id_kontrak;
+
+                KontrakAddendum::where('id_request', $proyek->id_request)
+                    ->whereNull('id_kontrak')
+                    ->update(['id_kontrak' => $kontrak->id_kontrak]);
             }
 
             $proyek->durasi_sewa_bulan = $durasiBulan;
@@ -912,6 +916,7 @@ class ProyekWorkflowController extends Controller
             }
 
             $addendum->update([
+                'id_kontrak'           => $kontrak ? $kontrak->id_kontrak : $addendum->id_kontrak,
                 'status_addendum'      => 'Aktif',
                 'durasi_bulan'         => $durasiBulan,
                 'total_unit'           => $totalUnit,

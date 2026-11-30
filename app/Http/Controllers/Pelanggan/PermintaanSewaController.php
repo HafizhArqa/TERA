@@ -652,11 +652,16 @@ class PermintaanSewaController extends Controller
         $nomorAddendum = KontrakAddendum::generateNomorAddendum($kontrak, $proyek);
         $tglEfektif = Carbon::parse($validated['tanggal_efektif']);
         $tglSelesai = $tglEfektif->copy()->addMonths($durasi)->subDay();
+        $idKontrakTarget = $kontrak ? $kontrak->id_kontrak : ($proyek->id_kontrak ?: null);
+
+        if ($idKontrakTarget === null) {
+            $this->ensureAddendumKontrakColumnNullable();
+        }
 
         DB::beginTransaction();
         try {
             $addendum = KontrakAddendum::create([
-                'id_kontrak'           => $kontrak ? $kontrak->id_kontrak : $proyek->id_kontrak,
+                'id_kontrak'           => $idKontrakTarget,
                 'id_request'           => $proyek->id_request,
                 'nomor_addendum'       => $nomorAddendum,
                 'judul_addendum'       => $validated['judul_addendum'],
@@ -722,6 +727,34 @@ class PermintaanSewaController extends Controller
         } catch (\Throwable $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Gagal mengajukan adendum: ' . $e->getMessage())->withInput();
+        }
+    }
+
+    /**
+     * Pastikan kolom kontrak_addendum.id_kontrak mengizinkan NULL pada database produksi
+     * jika migrasi 2026_11_30_000001 belum sempat dijalankan secara manual.
+     */
+    private function ensureAddendumKontrakColumnNullable(): void
+    {
+        try {
+            $driver = DB::getDriverName();
+            if ($driver === 'pgsql') {
+                $col = DB::selectOne(
+                    "SELECT is_nullable FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'kontrak_addendum' AND column_name = 'id_kontrak'"
+                );
+                if ($col && strtoupper((string) $col->is_nullable) === 'NO') {
+                    DB::statement('ALTER TABLE kontrak_addendum ALTER COLUMN id_kontrak DROP NOT NULL');
+                }
+            } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
+                $col = DB::selectOne(
+                    "SELECT IS_NULLABLE AS is_nullable FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'kontrak_addendum' AND column_name = 'id_kontrak'"
+                );
+                if ($col && strtoupper((string) $col->is_nullable) === 'NO') {
+                    DB::statement('ALTER TABLE `kontrak_addendum` MODIFY COLUMN `id_kontrak` BIGINT UNSIGNED NULL');
+                }
+            }
+        } catch (\Throwable $e) {
+            // Biarkan error transaksi normal yang melaporkan jika DDL tidak diizinkan
         }
     }
 }

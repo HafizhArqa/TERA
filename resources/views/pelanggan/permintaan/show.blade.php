@@ -732,20 +732,19 @@
 
 <!-- Modal Ajukan Addendum Kontrak Klien -->
 <div class="modal fade" id="modalAjukanAddendum" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <form action="{{ route('pelanggan.permintaan.ajukan-addendum', $requestData->id_request) }}" method="POST" enctype="multipart/form-data" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            @csrf
             <div class="modal-header text-white p-3 px-4" style="background-color: #00174B;">
-                <div>
+                <div class="min-w-0">
                     <h5 class="modal-title fw-bold mb-0">
                         <i class="bi bi-file-earmark-plus-fill text-warning me-2"></i>Form Permohonan Addendum Kontrak
                     </h5>
-                    <small class="text-white-50">Kontrak Referensi: <span class="fw-bold text-warning font-monospace">{{ $requestData->kontrak ? $requestData->kontrak->nomor_kontrak : $requestData->nomor_request }}</span></small>
+                    <small class="text-white-50 d-block text-truncate">Kontrak Referensi: <span class="fw-bold text-warning font-monospace">{{ $requestData->kontrak ? $requestData->kontrak->nomor_kontrak : $requestData->nomor_request }}</span></small>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white flex-shrink-0" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ route('pelanggan.permintaan.ajukan-addendum', $requestData->id_request) }}" method="POST" enctype="multipart/form-data">
-                @csrf
-                <div class="modal-body p-4">
+            <div class="modal-body p-4">
                     <div class="alert alert-light border small mb-3">
                         <i class="bi bi-info-circle text-primary me-1"></i>
                         <strong>Informasi:</strong> Pengajuan addendum akan otomatis tercatat di sistem Admin TERA untuk ditinjau. Setelah disetujui, unit tambahan akan dialokasikan dan tagihan akan diperbarui secara resmi tanpa perlu membuat kontrak baru.
@@ -815,8 +814,7 @@
                         <i class="bi bi-send me-1"></i> Ajukan Addendum ke Admin TERA
                     </button>
                 </div>
-            </form>
-        </div>
+        </form>
     </div>
 </div>
 

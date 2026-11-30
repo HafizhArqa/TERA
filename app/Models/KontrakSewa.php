@@ -124,4 +124,23 @@ class KontrakSewa extends Model
     {
         return $this->sumber_transaksi ?: 'Admin';
     }
+
+    /**
+     * Hitung sisa masa kontrak (dalam bulan) untuk default durasi addendum.
+     */
+    public function getSisaBulanAttribute(): int
+    {
+        if ($this->tgl_selesai) {
+            $end = $this->tgl_selesai instanceof \Carbon\Carbon
+                ? $this->tgl_selesai
+                : \Carbon\Carbon::parse($this->tgl_selesai);
+            if ($end->isFuture()) {
+                return max(1, (int) ceil(now()->floatDiffInMonths($end)));
+            }
+
+            return 1;
+        }
+
+        return max(1, (int) ($this->durasi_bulan ?: (($this->durasi_tahun ?: 1) * 12)));
+    }
 }

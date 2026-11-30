@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\KontrakAddendum;
 use App\Models\KontrakSewa;
 use App\Models\Pelanggan;
 use App\Models\PembayaranInvoice;
@@ -228,4 +229,94 @@ test('default admin migration requires env password with zero hardcoded fallback
 
     $this->assertAuthenticatedAs($admin);
 });
+
+test('client can submit addendum before contract issuance and contract issuance links it automatically', function () {
+    $admin = User::create([
+        'username' => 'addadmin',
+        'nama'     => 'Admin Addendum',
+        'email'    => 'addadmin@tera.test',
+        'password' => bcrypt('SecretPass123!'),
+        'role'     => 'Admin',
+    ]);
+
+    $clientUser = User::create([
+        'username' => 'addclient',
+        'nama'     => 'Mitra Addendum',
+        'email'    => 'addclient@tera.test',
+        'password' => bcrypt('SecretPass123!'),
+        'role'     => 'Pelanggan',
+    ]);
+
+    $pelanggan = Pelanggan::create([
+        'id_user'         => $clientUser->id_user,
+        'nama_perusahaan' => 'PT Mitra Addendum',
+        'pic_nama'        => 'Budi',
+        'pic_email'       => 'addclient@tera.test',
+        'pic_telepon'     => '08123456789',
+        'alamat_kantor'   => 'Purwokerto',
+        'status_aktif'    => 'Aktif',
+    ]);
+
+    $unit = Unit::create([
+        'kode_unit'   => 'ADD-HT-001',
+        'nama_unit'   => 'Radio Base Motorola',
+        'merk'        => 'Motorola',
+        'kategori'    => 'HT Radios',
+        'harga_sewa'  => 375000,
+        'stok'        => 10,
+        'status_unit' => 'Tersedia',
+        'is_internal' => false,
+    ]);
+
+    $req = RentalRequest::create([
+        'nomor_request'          => 'REQ/SEWA/202611/9001',
+        'id_user'                => $clientUser->id_user,
+        'id_pelanggan'           => $pelanggan->id_pelanggan,
+        'id_kontrak'             => null,
+        'nama_klien'             => 'PT Mitra Addendum',
+        'lokasi_site'            => 'Purwokerto',
+        'durasi_sewa_bulan'      => 12,
+        'estimasi_nilai_bulanan' => 375000,
+        'estimasi_total'         => 4500000,
+        'status'                 => 'Baru',
+        'tahap_proses'           => 'Permohonan Masuk',
+    ]);
+
+    $this->actingAs($clientUser)
+        ->post(route('pelanggan.permintaan.ajukan-addendum', $req->id_request), [
+            'judul_addendum'  => 'Penambahan 1 Unit HT Lapangan',
+            'tanggal_efektif' => '2026-11-30',
+            'durasi_bulan'    => 6,
+            'id_unit'         => $unit->id_unit,
+            'total_unit'      => 1,
+            'catatan'         => 'Kebutuhan operasional site tambahan',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $addendum = KontrakAddendum::where('id_request', $req->id_request)->first();
+    expect($addendum)->not->toBeNull();
+    expect($addendum->id_kontrak)->toBeNull();
+    expect($addendum->status_addendum)->toBe('Menunggu Review');
+    expect((float) $addendum->tambahan_bulanan)->toBe(375000.0);
+
+    $this->actingAs($admin)
+        ->post(route('admin.proyek.kontrak.terbitkan', $req->id_request), [
+            'judul_proyek'   => 'Sewa Perangkat Radio - PT Mitra Addendum',
+            'lokasi_site'    => 'Purwokerto',
+            'tgl_mulai'      => '2026-11-30',
+            'tgl_selesai'    => '2027-11-30',
+            'durasi_bulan'   => 12,
+            'nilai_kontrak'  => 4500000,
+            'biaya_otc'      => 0,
+            'status_kontrak' => 'Aktif',
+        ])
+        ->assertRedirect();
+
+    $req->refresh();
+    $addendum->refresh();
+    expect($req->id_kontrak)->not->toBeNull();
+    expect($addendum->id_kontrak)->toBe($req->id_kontrak);
+});
+
 

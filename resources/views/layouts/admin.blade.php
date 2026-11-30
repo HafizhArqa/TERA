@@ -413,7 +413,16 @@
         </div>
     </div>
 
+    @stack('modals')
+
     <script>
+        document.addEventListener('show.bs.modal', function (event) {
+            const modalEl = event.target;
+            if (modalEl && modalEl.parentElement !== document.body && !modalEl.closest('form')) {
+                document.body.appendChild(modalEl);
+            }
+        });
+
         document.addEventListener('DOMContentLoaded', function () {
             const toggleBtn = document.getElementById('sidebarToggleBtn');
             const closeBtn = document.getElementById('sidebarCloseBtn');

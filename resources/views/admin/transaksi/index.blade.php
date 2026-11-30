@@ -850,76 +850,6 @@
                                     </button>
                                 </td>
                             </tr>
-
-                            <!-- Modal Atur Persentase & Biaya SLA per Kontrak -->
-                            <div class="modal fade" id="modalAturSlaKontrak{{ $sk->id_kontrak }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <form action="{{ route('admin.sla.kontrak.update', $sk->id_kontrak) }}" method="POST" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                                        @csrf
-                                        @method('PUT')
-                                        <div class="modal-header bg-white border-bottom px-4 py-3">
-                                            <div>
-                                                <h5 class="modal-title h6 fw-bold text-dark mb-0">Atur Persentase &amp; Biaya SLA Kontrak</h5>
-                                                <small class="text-body-secondary font-monospace">{{ $sk->nomor_kontrak }} &bull; {{ $sk->pelanggan->nama_perusahaan ?? 'Mitra' }}</small>
-                                            </div>
-                                            <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <div class="modal-body p-4">
-                                            <div class="mb-3">
-                                                <label class="form-label fw-semibold small">Persentase SLA Kontrak (%) <span class="text-danger">*</span></label>
-                                                <div class="input-group">
-                                                    <input type="number" name="sla_persen" step="0.5" min="50" max="100"
-                                                           value="{{ $fin['sla_persen'] }}"
-                                                           class="form-control fw-bold text-primary"
-                                                           oninput="previewSlaKontrak({{ $sk->id_kontrak }}, this.value, {{ $fin['sewa_bulanan_dasar'] }}, {{ $fin['nilai_kontrak_dasar'] }})"
-                                                           required>
-                                                    <span class="input-group-text bg-light fw-bold">%</span>
-                                                </div>
-                                                <div class="text-body-secondary mt-1" style="font-size: 0.72rem;">
-                                                    Rumus penalti: <strong>(100% &minus; SLA Kontrak)</strong> &times; tarif sewa dasar. Rentang 50% – 100%.
-                                                </div>
-                                            </div>
-
-                                            <div class="p-3 rounded-3 bg-light border small mb-3">
-                                                <div class="d-flex justify-content-between mb-1">
-                                                    <span class="text-secondary">Tarif Sewa Dasar / Bln:</span>
-                                                    <strong class="text-dark">Rp {{ number_format($fin['sewa_bulanan_dasar'], 0, ',', '.') }}</strong>
-                                                </div>
-                                                <div class="d-flex justify-content-between mb-1 text-danger">
-                                                    <span>Potongan Penalti SLA (<span id="prevPenaltiPct{{ $sk->id_kontrak }}">-{{ number_format($fin['penalti_persen'], 1) }}%</span>):</span>
-                                                    <strong id="prevPotonganBln{{ $sk->id_kontrak }}">-Rp {{ number_format($fin['potongan_bulanan'], 0, ',', '.') }} / bln</strong>
-                                                </div>
-                                                <div class="d-flex justify-content-between pt-2 mt-2 border-top">
-                                                    <span class="fw-bold text-dark">Sewa Efektif / Bln:</span>
-                                                    <strong class="text-primary" id="prevEfektifBln{{ $sk->id_kontrak }}">Rp {{ number_format($fin['sewa_bulanan_efektif'], 0, ',', '.') }} / bln</strong>
-                                                </div>
-                                                <div class="d-flex justify-content-between mt-1">
-                                                    <span class="text-secondary">Total Nilai Kontrak Efektif:</span>
-                                                    <strong class="text-dark" id="prevEfektifTot{{ $sk->id_kontrak }}">Rp {{ number_format($fin['nilai_kontrak_efektif'], 0, ',', '.') }}</strong>
-                                                </div>
-                                            </div>
-
-                                            <div class="mb-0">
-                                                <label class="form-label fw-semibold small">Catatan Evaluasi SLA (Opsional)</label>
-                                                <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Contoh: Laporan uptime site bulan ini 95%">
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer bg-light border-top px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                            @if($fin['is_manual'])
-                                                <button type="submit" name="reset_auto" value="1" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
-                                                    Reset ke Tiket
-                                                </button>
-                                            @else
-                                                <span></span>
-                                            @endif
-                                            <div class="d-flex flex-wrap gap-2">
-                                                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
-                                                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">Simpan &amp; Terapkan Biaya SLA</button>
-                                            </div>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
                         @empty
                             <tr>
                                 <td colspan="6" class="text-center py-4 text-body-secondary small">
@@ -988,56 +918,6 @@
                                             {{ $pol->auto_tukar_unit ? 'Otomatis 1x24 Jam' : 'Opsional' }}
                                         </strong>
                                     </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Edit Policy Modal -->
-                        <div class="modal fade" id="modalEditPolicy{{ $pol->id_policy }}" tabindex="-1" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered">
-                                <div class="modal-content rounded-4 overflow-hidden">
-                                    <form action="{{ route('admin.sla.policies.update', $pol->id_policy) }}" method="POST">
-                                        @csrf
-                                        @method('PUT')
-                                        <div class="modal-header bg-white border-bottom px-4 py-3">
-                                            <h5 class="modal-title h6 fw-bold text-dark mb-0">Ubah Kebijakan SLA — {{ $pol->prioritas }}</h5>
-                                            <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <div class="modal-body p-4">
-                                            <div class="mb-3">
-                                                <label class="form-label">Label Layanan SLA</label>
-                                                <input type="text" name="label_layanan" class="form-control" value="{{ $pol->label_layanan }}" required maxlength="120">
-                                            </div>
-                                            <div class="row g-3 mb-3">
-                                                <div class="col-12 col-sm-4">
-                                                    <label class="form-label">Respon (Menit)</label>
-                                                    <input type="number" name="target_respon_menit" class="form-control" value="{{ $pol->target_respon_menit }}" min="5" max="2880" required>
-                                                </div>
-                                                <div class="col-12 col-sm-4">
-                                                    <label class="form-label">Selesai (Jam)</label>
-                                                    <input type="number" name="target_selesai_jam" class="form-control" value="{{ $pol->target_selesai_jam }}" min="1" max="720" required>
-                                                </div>
-                                                <div class="col-12 col-sm-4">
-                                                    <label class="form-label">Uptime (%)</label>
-                                                    <input type="number" step="0.1" name="target_uptime_persen" class="form-control" value="{{ $pol->target_uptime_persen }}" min="80" max="100" required>
-                                                </div>
-                                            </div>
-                                            <div class="form-check form-switch mb-3">
-                                                <input class="form-check-input" type="checkbox" name="auto_tukar_unit" value="1" id="autoTukar{{ $pol->id_policy }}" {{ $pol->auto_tukar_unit ? 'checked' : '' }}>
-                                                <label class="form-check-label small fw-semibold text-dark" for="autoTukar{{ $pol->id_policy }}">
-                                                    Aktifkan Garansi Tukar Unit Otomatis
-                                                </label>
-                                            </div>
-                                            <div>
-                                                <label class="form-label">Deskripsi Cakupan</label>
-                                                <textarea name="deskripsi" class="form-control" rows="2" maxlength="500">{{ $pol->deskripsi }}</textarea>
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer bg-light border-top px-4 py-3">
-                                            <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Batal</button>
-                                            <button type="submit" class="btn btn-sm btn-primary px-4 fw-semibold">Simpan Kebijakan</button>
-                                        </div>
-                                    </form>
                                 </div>
                             </div>
                         </div>
@@ -1195,100 +1075,6 @@
                                     </div>
                                 </td>
                             </tr>
-
-                            <!-- Modal Tindak Lanjut & Timeline SLA -->
-                            <div class="modal fade" id="modalKelolaSla{{ $t->id_sla }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-                                    <div class="modal-content rounded-4 overflow-hidden">
-                                        <form action="{{ route('admin.sla.update', $t->id_sla) }}" method="POST">
-                                            @csrf
-                                            @method('PATCH')
-                                            <div class="modal-header bg-white border-bottom px-4 py-3">
-                                                <div>
-                                                    <h5 class="modal-title h6 fw-bold text-dark mb-0">Tindak Lanjut Tiket {{ $t->nomor_tiket }}</h5>
-                                                    <small class="text-body-secondary">{{ $t->pelanggan->nama_perusahaan ?? 'Mitra' }} &bull; {{ $t->judul }}</small>
-                                                </div>
-                                                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
-                                            </div>
-                                            <div class="modal-body p-4">
-                                                <div class="p-3 rounded-3 bg-light border mb-3 small">
-                                                    <div class="fw-bold text-dark mb-1">Deskripsi Laporan</div>
-                                                    <div class="text-secondary">{{ $t->deskripsi }}</div>
-                                                    <div class="d-flex flex-wrap gap-3 mt-2 pt-2 border-top text-body-secondary" style="font-size: 0.75rem;">
-                                                        <span><strong>Batas Respon:</strong> {{ $t->batas_respon_at?->format('d M Y H:i') ?: '-' }} ({{ $t->sla_respon_status }})</span>
-                                                        <span><strong>Batas Selesai:</strong> {{ $t->batas_selesai_at?->format('d M Y H:i') ?: '-' }} ({{ $t->sla_selesai_status }})</span>
-                                                    </div>
-                                                </div>
-
-                                                <div class="row g-3 mb-3">
-                                                    <div class="col-md-4">
-                                                        <label class="form-label">Status Penanganan</label>
-                                                        <select name="status" class="form-select" required>
-                                                            @foreach(['Terbuka', 'Direspon', 'Dalam Penanganan', 'Penggantian Unit', 'Selesai', 'Ditutup'] as $st)
-                                                                <option value="{{ $st }}" {{ $t->status === $st ? 'selected' : '' }}>{{ $st }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-4">
-                                                        <label class="form-label">Prioritas SLA</label>
-                                                        <select name="prioritas" class="form-select">
-                                                            @foreach(['Kritis', 'Tinggi', 'Normal', 'Rendah'] as $pr)
-                                                                <option value="{{ $pr }}" {{ $t->prioritas === $pr ? 'selected' : '' }}>{{ $pr }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-4">
-                                                        <label class="form-label">Evaluasi Kepatuhan SLA</label>
-                                                        <select name="sla_selesai_status" class="form-select">
-                                                            <option value="Otomatis" {{ $t->sla_selesai_status === 'Berjalan' || $t->sla_selesai_status === 'Mendekati Batas' ? 'selected' : '' }}>Sesuai Tenggat</option>
-                                                            <option value="Tepat Waktu" {{ $t->sla_selesai_status === 'Tepat Waktu' ? 'selected' : '' }}>Tepat Waktu (100%)</option>
-                                                            <option value="Terlewat" {{ $t->sla_selesai_status === 'Terlewat' ? 'selected' : '' }}>Terlewat / Breach (Potong Sewa)</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                                <div class="small text-body-secondary mb-3 px-2">
-                                                    <i class="bi bi-info-circle text-primary me-1"></i>
-                                                    Jika status SLA <strong>Terlewat (Breach)</strong>, persentase SLA kontrak berkurang sesuai bobot prioritas (Kritis -10%, Tinggi -5%, Normal -3%, Rendah -2%) dan harga sewa serta tagihan belum lunas otomatis disesuaikan.
-                                                </div>
-
-                                                <div class="mb-3">
-                                                    <label class="form-label">Tindakan Teknisi / Progres Lapangan</label>
-                                                    <textarea name="tindakan_teknisi" class="form-control" rows="2" placeholder="Contoh: Teknisi RF menuju site, uji daya TX/RX repeater...">{{ $t->tindakan_teknisi }}</textarea>
-                                                </div>
-
-                                                <div class="mb-3">
-                                                    <label class="form-label">Info Unit Pengganti (Jika Tukar Unit 1&times;24 Jam)</label>
-                                                    <input type="text" name="unit_pengganti_info" class="form-control" value="{{ $t->unit_pengganti_info }}" placeholder="Contoh: Motorola XiR P6620i SN-998821 terkalibrasi">
-                                                </div>
-
-                                                <div class="mb-4">
-                                                    <label class="form-label">Catatan Penyelesaian (Tampil ke Klien)</label>
-                                                    <textarea name="catatan_penyelesaian" class="form-control" rows="2" placeholder="Ringkasan akar masalah &amp; hasil uji komunikasi...">{{ $t->catatan_penyelesaian }}</textarea>
-                                                </div>
-
-                                                <div class="border-top pt-3">
-                                                    <div class="fw-bold text-dark small mb-2">Timeline &amp; Riwayat Penanganan</div>
-                                                    <div class="d-flex flex-column gap-2">
-                                                        @foreach($t->logs as $log)
-                                                            <div class="p-2 rounded-3 border bg-white" style="font-size: 0.76rem;">
-                                                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                                                    <span class="fw-bold text-dark">{{ $log->aksi }} <span class="text-body-secondary fw-normal">({{ $log->aktor_role }}: {{ $log->aktor_nama }})</span></span>
-                                                                    <span class="text-body-secondary">{{ $log->created_at?->format('d M Y H:i') }}</span>
-                                                                </div>
-                                                                <div class="text-secondary">{{ $log->keterangan }}</div>
-                                                            </div>
-                                                        @endforeach
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer bg-light border-top px-4 py-3">
-                                                <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Tutup</button>
-                                                <button type="submit" class="btn btn-sm btn-primary px-4 fw-semibold">Simpan &amp; Sinkronkan ke Klien</button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
                         @empty
                             <tr>
                                 <td colspan="7" class="text-center py-5 text-body-secondary">
@@ -1302,11 +1088,228 @@
             </div>
         </section>
 
-        <!-- Modal Catat Tiket SLA Baru (Admin) -->
-        <div class="modal fade" id="modalBuatSlaAdmin" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-lg modal-dialog-centered">
-                <div class="modal-content rounded-4 overflow-hidden">
-                    <form action="{{ route('admin.sla.store') }}" method="POST">
+        @push('modals')
+            {{-- ── Modal Atur Persentase & Biaya SLA per Kontrak (Rendered langsung di <body> agar bebas foster-parenting <table>) ── --}}
+            @foreach($slaKontrakList as $sk)
+                @php
+                    $fin = $contractSlaFinancials[$sk->id_kontrak] ?? \App\Services\SlaAutomationService::getContractSlaFinancials($sk);
+                @endphp
+                <div class="modal fade" id="modalAturSlaKontrak{{ $sk->id_kontrak }}" tabindex="-1" aria-labelledby="modalAturSlaLabel{{ $sk->id_kontrak }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                        <form action="{{ route('admin.sla.kontrak.update', $sk->id_kontrak) }}" method="POST" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                            @csrf
+                            @method('PUT')
+                            <div class="modal-header bg-white border-bottom px-4 py-3">
+                                <div class="min-w-0">
+                                    <h5 class="modal-title h6 fw-bold text-dark mb-0" id="modalAturSlaLabel{{ $sk->id_kontrak }}">Atur Persentase &amp; Biaya SLA Kontrak</h5>
+                                    <small class="text-body-secondary font-monospace d-block text-truncate">{{ $sk->nomor_kontrak }} &bull; {{ $sk->pelanggan->nama_perusahaan ?? 'Mitra' }}</small>
+                                </div>
+                                <button type="button" class="btn-close shadow-none flex-shrink-0" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold small" for="inputSlaPersen{{ $sk->id_kontrak }}">Persentase SLA Kontrak (%) <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input type="number" id="inputSlaPersen{{ $sk->id_kontrak }}" name="sla_persen" step="0.1" min="50" max="100"
+                                               value="{{ $fin['sla_persen'] }}"
+                                               class="form-control fw-bold text-primary"
+                                               oninput="previewSlaKontrak({{ $sk->id_kontrak }}, this.value, {{ $fin['sewa_bulanan_dasar'] }}, {{ $fin['nilai_kontrak_dasar'] }})"
+                                               required>
+                                        <span class="input-group-text bg-light fw-bold">%</span>
+                                    </div>
+                                    <div class="text-body-secondary mt-1" style="font-size: 0.72rem;">
+                                        Rumus penalti: <strong>(100% &minus; SLA Kontrak)</strong> &times; tarif sewa dasar. Rentang 50% – 100%.
+                                    </div>
+                                </div>
+
+                                <div class="p-3 rounded-3 bg-light border small mb-3">
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                        <span class="text-secondary">Tarif Sewa Dasar / Bln:</span>
+                                        <strong class="text-dark text-nowrap">Rp {{ number_format($fin['sewa_bulanan_dasar'], 0, ',', '.') }}</strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1 text-danger">
+                                        <span>Potongan Penalti SLA (<span id="prevPenaltiPct{{ $sk->id_kontrak }}">-{{ number_format($fin['penalti_persen'], 1) }}%</span>):</span>
+                                        <strong class="text-nowrap" id="prevPotonganBln{{ $sk->id_kontrak }}">-Rp {{ number_format($fin['potongan_bulanan'], 0, ',', '.') }} / bln</strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center gap-2 pt-2 mt-2 border-top">
+                                        <span class="fw-bold text-dark">Sewa Efektif / Bln:</span>
+                                        <strong class="text-primary text-nowrap" id="prevEfektifBln{{ $sk->id_kontrak }}">Rp {{ number_format($fin['sewa_bulanan_efektif'], 0, ',', '.') }} / bln</strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mt-1">
+                                        <span class="text-secondary">Total Nilai Kontrak Efektif:</span>
+                                        <strong class="text-dark text-nowrap" id="prevEfektifTot{{ $sk->id_kontrak }}">Rp {{ number_format($fin['nilai_kontrak_efektif'], 0, ',', '.') }}</strong>
+                                    </div>
+                                </div>
+
+                                <div class="mb-0">
+                                    <label class="form-label fw-semibold small" for="inputSlaCatatan{{ $sk->id_kontrak }}">Catatan Evaluasi SLA (Opsional)</label>
+                                    <input type="text" id="inputSlaCatatan{{ $sk->id_kontrak }}" name="catatan" class="form-control form-control-sm" maxlength="300" placeholder="Contoh: Laporan uptime site bulan ini 95%">
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light border-top px-4 py-3 d-flex flex-wrap {{ $fin['is_manual'] ? 'justify-content-between' : 'justify-content-end' }} align-items-center gap-2">
+                                @if($fin['is_manual'])
+                                    <button type="submit" name="reset_auto" value="1" formnovalidate class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                                        Reset ke Tiket
+                                    </button>
+                                @endif
+                                <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+                                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">Simpan &amp; Terapkan Biaya SLA</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+
+            {{-- ── Modal Ubah Kebijakan SLA ── --}}
+            @foreach($slaPolicies as $pol)
+                <div class="modal fade" id="modalEditPolicy{{ $pol->id_policy }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                        <form action="{{ route('admin.sla.policies.update', $pol->id_policy) }}" method="POST" class="modal-content rounded-4 overflow-hidden">
+                            @csrf
+                            @method('PUT')
+                            <div class="modal-header bg-white border-bottom px-4 py-3">
+                                <h5 class="modal-title h6 fw-bold text-dark mb-0">Ubah Kebijakan SLA — {{ $pol->prioritas }}</h5>
+                                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Label Layanan SLA</label>
+                                    <input type="text" name="label_layanan" class="form-control" value="{{ $pol->label_layanan }}" required maxlength="120">
+                                </div>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-12 col-sm-4">
+                                        <label class="form-label">Respon (Menit)</label>
+                                        <input type="number" name="target_respon_menit" class="form-control" value="{{ $pol->target_respon_menit }}" min="5" max="2880" required>
+                                    </div>
+                                    <div class="col-12 col-sm-4">
+                                        <label class="form-label">Selesai (Jam)</label>
+                                        <input type="number" name="target_selesai_jam" class="form-control" value="{{ $pol->target_selesai_jam }}" min="1" max="720" required>
+                                    </div>
+                                    <div class="col-12 col-sm-4">
+                                        <label class="form-label">Uptime (%)</label>
+                                        <input type="number" step="0.1" name="target_uptime_persen" class="form-control" value="{{ $pol->target_uptime_persen }}" min="80" max="100" required>
+                                    </div>
+                                </div>
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" name="auto_tukar_unit" value="1" id="autoTukar{{ $pol->id_policy }}" {{ $pol->auto_tukar_unit ? 'checked' : '' }}>
+                                    <label class="form-check-label small fw-semibold text-dark" for="autoTukar{{ $pol->id_policy }}">
+                                        Aktifkan Garansi Tukar Unit Otomatis
+                                    </label>
+                                </div>
+                                <div>
+                                    <label class="form-label">Deskripsi Cakupan</label>
+                                    <textarea name="deskripsi" class="form-control" rows="2" maxlength="500">{{ $pol->deskripsi }}</textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light border-top px-4 py-3">
+                                <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Batal</button>
+                                <button type="submit" class="btn btn-sm btn-primary px-4 fw-semibold">Simpan Kebijakan</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+
+            {{-- ── Modal Tindak Lanjut & Timeline SLA ── --}}
+            @foreach($slaTickets as $t)
+                <div class="modal fade" id="modalKelolaSla{{ $t->id_sla }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                        <form action="{{ route('admin.sla.update', $t->id_sla) }}" method="POST" class="modal-content rounded-4 overflow-hidden">
+                            @csrf
+                            @method('PATCH')
+                            <div class="modal-header bg-white border-bottom px-4 py-3">
+                                <div class="min-w-0">
+                                    <h5 class="modal-title h6 fw-bold text-dark mb-0">Tindak Lanjut Tiket {{ $t->nomor_tiket }}</h5>
+                                    <small class="text-body-secondary d-block text-truncate">{{ $t->pelanggan->nama_perusahaan ?? 'Mitra' }} &bull; {{ $t->judul }}</small>
+                                </div>
+                                <button type="button" class="btn-close shadow-none flex-shrink-0" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="p-3 rounded-3 bg-light border mb-3 small">
+                                    <div class="fw-bold text-dark mb-1">Deskripsi Laporan</div>
+                                    <div class="text-secondary">{{ $t->deskripsi }}</div>
+                                    <div class="d-flex flex-wrap gap-3 mt-2 pt-2 border-top text-body-secondary" style="font-size: 0.75rem;">
+                                        <span><strong>Batas Respon:</strong> {{ $t->batas_respon_at?->format('d M Y H:i') ?: '-' }} ({{ $t->sla_respon_status }})</span>
+                                        <span><strong>Batas Selesai:</strong> {{ $t->batas_selesai_at?->format('d M Y H:i') ?: '-' }} ({{ $t->sla_selesai_status }})</span>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label">Status Penanganan</label>
+                                        <select name="status" class="form-select" required>
+                                            @foreach(['Terbuka', 'Direspon', 'Dalam Penanganan', 'Penggantian Unit', 'Selesai', 'Ditutup'] as $st)
+                                                <option value="{{ $st }}" {{ $t->status === $st ? 'selected' : '' }}>{{ $st }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Prioritas SLA</label>
+                                        <select name="prioritas" class="form-select">
+                                            @foreach(['Kritis', 'Tinggi', 'Normal', 'Rendah'] as $pr)
+                                                <option value="{{ $pr }}" {{ $t->prioritas === $pr ? 'selected' : '' }}>{{ $pr }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Evaluasi Kepatuhan SLA</label>
+                                        <select name="sla_selesai_status" class="form-select">
+                                            <option value="Otomatis" {{ $t->sla_selesai_status === 'Berjalan' || $t->sla_selesai_status === 'Mendekati Batas' ? 'selected' : '' }}>Sesuai Tenggat</option>
+                                            <option value="Tepat Waktu" {{ $t->sla_selesai_status === 'Tepat Waktu' ? 'selected' : '' }}>Tepat Waktu (100%)</option>
+                                            <option value="Terlewat" {{ $t->sla_selesai_status === 'Terlewat' ? 'selected' : '' }}>Terlewat / Breach (Potong Sewa)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="small text-body-secondary mb-3 px-2">
+                                    <i class="bi bi-info-circle text-primary me-1"></i>
+                                    Jika status SLA <strong>Terlewat (Breach)</strong>, persentase SLA kontrak berkurang sesuai bobot prioritas (Kritis -10%, Tinggi -5%, Normal -3%, Rendah -2%) dan harga sewa serta tagihan belum lunas otomatis disesuaikan.
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Tindakan Teknisi / Progres Lapangan</label>
+                                    <textarea name="tindakan_teknisi" class="form-control" rows="2" placeholder="Contoh: Teknisi RF menuju site, uji daya TX/RX repeater...">{{ $t->tindakan_teknisi }}</textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Info Unit Pengganti (Jika Tukar Unit 1&times;24 Jam)</label>
+                                    <input type="text" name="unit_pengganti_info" class="form-control" value="{{ $t->unit_pengganti_info }}" placeholder="Contoh: Motorola XiR P6620i SN-998821 terkalibrasi">
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label">Catatan Penyelesaian (Tampil ke Klien)</label>
+                                    <textarea name="catatan_penyelesaian" class="form-control" rows="2" placeholder="Ringkasan akar masalah &amp; hasil uji komunikasi...">{{ $t->catatan_penyelesaian }}</textarea>
+                                </div>
+
+                                <div class="border-top pt-3">
+                                    <div class="fw-bold text-dark small mb-2">Timeline &amp; Riwayat Penanganan</div>
+                                    <div class="d-flex flex-column gap-2">
+                                        @foreach($t->logs as $log)
+                                            <div class="p-2 rounded-3 border bg-white" style="font-size: 0.76rem;">
+                                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                                                    <span class="fw-bold text-dark">{{ $log->aksi }} <span class="text-body-secondary fw-normal">({{ $log->aktor_role }}: {{ $log->aktor_nama }})</span></span>
+                                                    <span class="text-body-secondary">{{ $log->created_at?->format('d M Y H:i') }}</span>
+                                                </div>
+                                                <div class="text-secondary">{{ $log->keterangan }}</div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light border-top px-4 py-3">
+                                <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Tutup</button>
+                                <button type="submit" class="btn btn-sm btn-primary px-4 fw-semibold">Simpan &amp; Sinkronkan ke Klien</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+
+            {{-- ── Modal Catat Tiket SLA Baru (Admin) ── --}}
+            <div class="modal fade" id="modalBuatSlaAdmin" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                    <form action="{{ route('admin.sla.store') }}" method="POST" class="modal-content rounded-4 overflow-hidden">
                         @csrf
                         <div class="modal-header bg-white border-bottom px-4 py-3">
                             <h5 class="modal-title h6 fw-bold text-dark mb-0">Catat Tiket SLA Baru</h5>
@@ -1398,7 +1401,7 @@
                     </form>
                 </div>
             </div>
-        </div>
+        @endpush
 
     @else
         {{-- ── 4 KPI Metrik Sewa (Harmonisasi Dashboard/Kelola Unit) ── --}}
@@ -2877,7 +2880,8 @@ function openMenangModal(id, nomor, klien) {
 
 // 7. Preview Live Perhitungan Biaya & Penalti SLA per Kontrak
 function previewSlaKontrak(id, val, baseBulanan, baseTotal) {
-    const pct = Math.max(50, Math.min(100, parseFloat(val) || 100));
+    const raw = parseFloat(val);
+    const pct = Number.isFinite(raw) ? Math.max(50, Math.min(100, raw)) : 100;
     const penalti = Math.max(0, Math.round((100 - pct) * 10) / 10);
     const factor = pct / 100;
     const efektifBln = Math.round(baseBulanan * factor);
@@ -2888,7 +2892,7 @@ function previewSlaKontrak(id, val, baseBulanan, baseTotal) {
     const elPot = document.getElementById('prevPotonganBln' + id);
     const elEfBln = document.getElementById('prevEfektifBln' + id);
     const elEfTot = document.getElementById('prevEfektifTot' + id);
-    if (elPen) elPen.textContent = '-' + penalti.toLocaleString('id-ID') + '%';
+    if (elPen) elPen.textContent = '-' + penalti.toFixed(1) + '%';
     if (elPot) elPot.textContent = '-Rp ' + potonganBln.toLocaleString('id-ID') + ' / bln';
     if (elEfBln) elEfBln.textContent = 'Rp ' + efektifBln.toLocaleString('id-ID') + ' / bln';
     if (elEfTot) elEfTot.textContent = 'Rp ' + efektifTot.toLocaleString('id-ID');

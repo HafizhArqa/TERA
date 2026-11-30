@@ -631,109 +631,6 @@
                                     </div>
                                 </td>
                             </tr>
-
-                            <!-- Modal Detail & Timeline Progres SLA Klien -->
-                            <div class="modal fade" id="modalDetailSlaKlien{{ $t->id_sla }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-                                    <div class="modal-content rounded-4 overflow-hidden">
-                                        <div class="modal-header bg-white border-bottom px-4 py-3">
-                                            <div>
-                                                <h5 class="modal-title h6 fw-bold text-dark mb-0">Detail Tiket {{ $t->nomor_tiket }}</h5>
-                                                <small class="text-body-secondary">{{ $t->judul }}</small>
-                                            </div>
-                                            <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <div class="modal-body p-4">
-                                            <div class="row g-3 mb-3">
-                                                <div class="col-md-6">
-                                                    <div class="p-3 rounded-3 bg-light border h-100 small">
-                                                        <div class="fw-bold text-dark mb-1">Informasi Laporan</div>
-                                                        <div><strong>Kategori:</strong> {{ $t->kategori_gangguan }}</div>
-                                                        <div><strong>Site:</strong> {{ $t->lokasi_site ?: '-' }}</div>
-                                                        <div><strong>Unit:</strong> {{ $t->unit ? $t->unit->nama_unit . ' (' . $t->jumlah_unit_terdampak . ' unit)' : $t->jumlah_unit_terdampak . ' unit' }}</div>
-                                                        <div class="mt-2 text-secondary">{{ $t->deskripsi }}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="p-3 rounded-3 bg-light border h-100 small">
-                                                        <div class="fw-bold text-dark mb-1">Status &amp; Penanganan Admin</div>
-                                                        <div><strong>Status:</strong> {{ $t->status }}</div>
-                                                        <div><strong>Batas Respon:</strong> {{ $t->batas_respon_at?->format('d M Y H:i') ?: '-' }} ({{ $t->sla_respon_status }})</div>
-                                                        <div><strong>Batas Selesai:</strong> {{ $t->batas_selesai_at?->format('d M Y H:i') ?: '-' }} ({{ $t->sla_selesai_status }})</div>
-                                                        @if($t->tindakan_teknisi)
-                                                            <div class="mt-2"><strong>Tindakan Teknisi:</strong> {{ $t->tindakan_teknisi }}</div>
-                                                        @endif
-                                                        @if($t->unit_pengganti_info)
-                                                            <div class="mt-1"><strong>Unit Pengganti:</strong> {{ $t->unit_pengganti_info }}</div>
-                                                        @endif
-                                                        @if($t->catatan_penyelesaian)
-                                                            <div class="mt-1"><strong>Penyelesaian:</strong> {{ $t->catatan_penyelesaian }}</div>
-                                                        @endif
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div class="fw-bold text-dark small mb-2">Timeline Otomatis &amp; Riwayat Penanganan</div>
-                                            <div class="d-flex flex-column gap-2">
-                                                @foreach($t->logs as $log)
-                                                    <div class="p-2 rounded-3 border bg-white" style="font-size: 0.76rem;">
-                                                        <div class="d-flex justify-content-between align-items-center mb-1">
-                                                            <span class="fw-bold text-dark">{{ $log->aksi }} <span class="text-body-secondary fw-normal">({{ $log->aktor_role }})</span></span>
-                                                            <span class="text-body-secondary">{{ $log->created_at?->format('d M Y H:i') }}</span>
-                                                        </div>
-                                                        <div class="text-secondary">{{ $log->keterangan }}</div>
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer bg-light border-top px-4 py-3">
-                                            @if($t->status === 'Selesai')
-                                                <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#modalKonfirmasiSla{{ $t->id_sla }}">
-                                                    <i class="bi bi-check-circle me-1"></i> Konfirmasi Selesai
-                                                </button>
-                                            @endif
-                                            <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Tutup</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Modal Konfirmasi & Rating Klien -->
-                            @if($t->status === 'Selesai')
-                                <div class="modal fade" id="modalKonfirmasiSla{{ $t->id_sla }}" tabindex="-1" aria-hidden="true">
-                                    <div class="modal-dialog modal-dialog-centered">
-                                        <div class="modal-content rounded-4 overflow-hidden">
-                                            <form action="{{ route('pelanggan.sla.konfirmasi', $t->id_sla) }}" method="POST">
-                                                @csrf
-                                                <div class="modal-header bg-white border-bottom px-4 py-3">
-                                                    <h5 class="modal-title h6 fw-bold text-dark mb-0">Konfirmasi Penyelesaian {{ $t->nomor_tiket }}</h5>
-                                                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
-                                                </div>
-                                                <div class="modal-body p-4">
-                                                    <div class="mb-3">
-                                                        <label class="form-label fw-semibold small">Rating Layanan SLA <span class="text-danger">*</span></label>
-                                                        <select name="rating_klien" class="form-select" required>
-                                                            <option value="5" selected>5 / 5 — Sangat Memuaskan</option>
-                                                            <option value="4">4 / 5 — Baik &amp; Cepat</option>
-                                                            <option value="3">3 / 5 — Cukup Baik</option>
-                                                            <option value="2">2 / 5 — Perlu Perbaikan</option>
-                                                            <option value="1">1 / 5 — Kurang Memuaskan</option>
-                                                        </select>
-                                                    </div>
-                                                    <div>
-                                                        <label class="form-label fw-semibold small">Ulasan / Masukan (Opsional)</label>
-                                                        <textarea name="ulasan_klien" class="form-control" rows="2" placeholder="Bagikan feedback Anda untuk tim teknisi kami..."></textarea>
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer bg-light border-top px-4 py-3">
-                                                    <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Batal</button>
-                                                    <button type="submit" class="btn btn-sm btn-success px-4 fw-semibold">Konfirmasi &amp; Tutup Tiket</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
                         @empty
                             <tr>
                                 <td colspan="5" class="text-center py-5 text-body-secondary">
@@ -747,6 +644,111 @@
             </div>
         </div>
     </section>
+
+    @push('modals')
+        @foreach($slaTickets as $t)
+            <!-- Modal Detail & Timeline Progres SLA Klien -->
+            <div class="modal fade" id="modalDetailSlaKlien{{ $t->id_sla }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content rounded-4 overflow-hidden">
+                        <div class="modal-header bg-white border-bottom px-4 py-3">
+                            <div class="min-w-0">
+                                <h5 class="modal-title h6 fw-bold text-dark mb-0">Detail Tiket {{ $t->nomor_tiket }}</h5>
+                                <small class="text-body-secondary d-block text-truncate">{{ $t->judul }}</small>
+                            </div>
+                            <button type="button" class="btn-close shadow-none flex-shrink-0" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body p-4">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-3 bg-light border h-100 small">
+                                        <div class="fw-bold text-dark mb-1">Informasi Laporan</div>
+                                        <div><strong>Kategori:</strong> {{ $t->kategori_gangguan }}</div>
+                                        <div><strong>Site:</strong> {{ $t->lokasi_site ?: '-' }}</div>
+                                        <div><strong>Unit:</strong> {{ $t->unit ? $t->unit->nama_unit . ' (' . $t->jumlah_unit_terdampak . ' unit)' : $t->jumlah_unit_terdampak . ' unit' }}</div>
+                                        <div class="mt-2 text-secondary">{{ $t->deskripsi }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-3 bg-light border h-100 small">
+                                        <div class="fw-bold text-dark mb-1">Status &amp; Penanganan Admin</div>
+                                        <div><strong>Status:</strong> {{ $t->status }}</div>
+                                        <div><strong>Batas Respon:</strong> {{ $t->batas_respon_at?->format('d M Y H:i') ?: '-' }} ({{ $t->sla_respon_status }})</div>
+                                        <div><strong>Batas Selesai:</strong> {{ $t->batas_selesai_at?->format('d M Y H:i') ?: '-' }} ({{ $t->sla_selesai_status }})</div>
+                                        @if($t->tindakan_teknisi)
+                                            <div class="mt-2"><strong>Tindakan Teknisi:</strong> {{ $t->tindakan_teknisi }}</div>
+                                        @endif
+                                        @if($t->unit_pengganti_info)
+                                            <div class="mt-1"><strong>Unit Pengganti:</strong> {{ $t->unit_pengganti_info }}</div>
+                                        @endif
+                                        @if($t->catatan_penyelesaian)
+                                            <div class="mt-1"><strong>Penyelesaian:</strong> {{ $t->catatan_penyelesaian }}</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="fw-bold text-dark small mb-2">Timeline Otomatis &amp; Riwayat Penanganan</div>
+                            <div class="d-flex flex-column gap-2">
+                                @foreach($t->logs as $log)
+                                    <div class="p-2 rounded-3 border bg-white" style="font-size: 0.76rem;">
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                                            <span class="fw-bold text-dark">{{ $log->aksi }} <span class="text-body-secondary fw-normal">({{ $log->aktor_role }})</span></span>
+                                            <span class="text-body-secondary">{{ $log->created_at?->format('d M Y H:i') }}</span>
+                                        </div>
+                                        <div class="text-secondary">{{ $log->keterangan }}</div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div class="modal-footer bg-light border-top px-4 py-3">
+                            @if($t->status === 'Selesai')
+                                <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#modalKonfirmasiSla{{ $t->id_sla }}">
+                                    <i class="bi bi-check-circle me-1"></i> Konfirmasi Selesai
+                                </button>
+                            @endif
+                            <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Tutup</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Konfirmasi & Rating Klien -->
+            @if($t->status === 'Selesai')
+                <div class="modal fade" id="modalKonfirmasiSla{{ $t->id_sla }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                        <form action="{{ route('pelanggan.sla.konfirmasi', $t->id_sla) }}" method="POST" class="modal-content rounded-4 overflow-hidden">
+                            @csrf
+                            <div class="modal-header bg-white border-bottom px-4 py-3">
+                                <h5 class="modal-title h6 fw-bold text-dark mb-0">Konfirmasi Penyelesaian {{ $t->nomor_tiket }}</h5>
+                                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold small">Rating Layanan SLA <span class="text-danger">*</span></label>
+                                    <select name="rating_klien" class="form-select" required>
+                                        <option value="5" selected>5 / 5 — Sangat Memuaskan</option>
+                                        <option value="4">4 / 5 — Baik &amp; Cepat</option>
+                                        <option value="3">3 / 5 — Cukup Baik</option>
+                                        <option value="2">2 / 5 — Perlu Perbaikan</option>
+                                        <option value="1">1 / 5 — Kurang Memuaskan</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label fw-semibold small">Ulasan / Masukan (Opsional)</label>
+                                    <textarea name="ulasan_klien" class="form-control" rows="2" placeholder="Bagikan feedback Anda untuk tim teknisi kami..."></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light border-top px-4 py-3">
+                                <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Batal</button>
+                                <button type="submit" class="btn btn-sm btn-success px-4 fw-semibold">Konfirmasi &amp; Tutup Tiket</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @endif
+        @endforeach
+    @endpush
     @endif
 
     @if(!empty($hasActiveSlaContract))

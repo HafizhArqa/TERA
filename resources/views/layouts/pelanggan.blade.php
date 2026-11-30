@@ -651,12 +651,20 @@
             }
         });
 
+        document.addEventListener('show.bs.modal', (event) => {
+            const modalEl = event.target;
+            if (modalEl && modalEl.parentElement !== document.body && !modalEl.closest('form')) {
+                document.body.appendChild(modalEl);
+            }
+        });
+
         @if(session('auto_open_wa') && session('wa_redirect_url'))
             window.addEventListener('DOMContentLoaded', () => {
                 window.open(@json(session('wa_redirect_url')), '_blank');
             });
         @endif
     </script>
+    @stack('modals')
     @stack('scripts')
 </body>
 </html>

@@ -3,7 +3,7 @@
 @section('title', 'Kelola Transaksi Penyewaan')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/admin/transaksi.css') }}?v={{ file_exists(public_path('css/admin/transaksi.css')) ? filemtime(public_path('css/admin/transaksi.css')) : time() }}">
+<link rel="stylesheet" href="{{ asset('css/admin/transaksi.css') }}?v={{ file_exists(public_path('css/admin/transaksi.css')) ? substr(md5_file(public_path('css/admin/transaksi.css')), 0, 10) : time() }}">
 
 <style>
     /* Styling halaman transaksi — hanya presentasi, tidak mengubah alur/backend. */
@@ -319,56 +319,65 @@
         </a>
     </div>
 
-    <!-- Main Navigation Segmented Tabs (Full-Width Desktop, Stacked Card Mobile) -->
-    <div class="mb-4">
-        <div class="transaksi-main-nav shadow-xs w-100" role="tablist" aria-label="Kategori Modul Transaksi">
-            <a href="{{ route('admin.transaksi.index', ['tab' => 'sewa', 'status' => $currentFilter, 'search' => $search]) }}"
-               class="nav-tab-pill {{ $currentTab === 'sewa' ? 'active' : '' }}"
-               aria-current="{{ $currentTab === 'sewa' ? 'page' : 'false' }}">
-                <span class="nav-tab-main">
-                    <i class="bi bi-arrow-repeat fs-6"></i>
-                    <span class="nav-tab-label">Sewa (Rental B2B)</span>
-                </span>
-                <span class="nav-tab-badges">
-                    <span class="badge {{ $currentTab === 'sewa' ? 'bg-white text-primary' : 'bg-primary text-white' }} rounded-pill">
-                        {{ $totalKontrak }} Kontrak
+    <!-- Main Navigation Segmented Tabs (Full-Width Desktop, Swipeable Slider Mobile) -->
+    <div class="mb-4 transaksi-nav-section" id="transaksiNavSection">
+        <div class="transaksi-nav-wrapper shadow-xs" id="transaksiNavWrapper">
+            <div class="transaksi-main-nav" id="transaksiMainNav" role="tablist" aria-label="Kategori Modul Transaksi">
+                <a href="{{ route('admin.transaksi.index', ['tab' => 'sewa', 'status' => $currentFilter, 'search' => $search]) }}"
+                   class="nav-tab-pill {{ $currentTab === 'sewa' ? 'active' : '' }}"
+                   draggable="false"
+                   aria-current="{{ $currentTab === 'sewa' ? 'page' : 'false' }}">
+                    <span class="nav-tab-main">
+                        <i class="bi bi-arrow-repeat fs-6"></i>
+                        <span class="nav-tab-label">Sewa (Rental B2B)</span>
                     </span>
-                    @if(($permintaanBaru ?? 0) > 0)
-                        <span class="badge bg-danger rounded-pill">{{ $permintaanBaru }} Baru</span>
-                    @endif
-                </span>
-            </a>
+                    <span class="nav-tab-badges">
+                        <span class="badge {{ $currentTab === 'sewa' ? 'bg-white text-primary' : 'bg-primary text-white' }} rounded-pill">
+                            {{ $totalKontrak }} Kontrak
+                        </span>
+                        @if(($permintaanBaru ?? 0) > 0)
+                            <span class="badge bg-danger rounded-pill">{{ $permintaanBaru }} Baru</span>
+                        @endif
+                    </span>
+                </a>
 
-            <a href="{{ route('admin.transaksi.index', ['tab' => 'jual_lepas', 'status' => $currentFilter, 'search' => $search]) }}"
-               class="nav-tab-pill {{ $currentTab === 'jual_lepas' ? 'active' : '' }}"
-               aria-current="{{ $currentTab === 'jual_lepas' ? 'page' : 'false' }}">
-                <span class="nav-tab-main">
-                    <i class="bi bi-bag-check-fill fs-6"></i>
-                    <span class="nav-tab-label">Jual Lepas (Outright)</span>
-                </span>
-                <span class="nav-tab-badges">
-                    <span class="badge {{ $currentTab === 'jual_lepas' ? 'bg-white text-primary' : 'bg-secondary text-white' }} rounded-pill">
-                        {{ $totalJualLepas }} Unit
+                <a href="{{ route('admin.transaksi.index', ['tab' => 'jual_lepas', 'status' => $currentFilter, 'search' => $search]) }}"
+                   class="nav-tab-pill {{ $currentTab === 'jual_lepas' ? 'active' : '' }}"
+                   draggable="false"
+                   aria-current="{{ $currentTab === 'jual_lepas' ? 'page' : 'false' }}">
+                    <span class="nav-tab-main">
+                        <i class="bi bi-bag-check-fill fs-6"></i>
+                        <span class="nav-tab-label">Jual Lepas (Outright)</span>
                     </span>
-                </span>
-            </a>
+                    <span class="nav-tab-badges">
+                        <span class="badge {{ $currentTab === 'jual_lepas' ? 'bg-white text-primary' : 'bg-secondary text-white' }} rounded-pill">
+                            {{ $totalJualLepas }} Unit
+                        </span>
+                    </span>
+                </a>
 
-            <a href="{{ route('admin.transaksi.index', ['tab' => 'sla']) }}"
-               class="nav-tab-pill {{ $currentTab === 'sla' ? 'active' : '' }}"
-               aria-current="{{ $currentTab === 'sla' ? 'page' : 'false' }}">
-                <span class="nav-tab-main">
-                    <i class="bi bi-shield-check fs-6"></i>
-                    <span class="nav-tab-label">Monitoring SLA</span>
-                </span>
-                <span class="nav-tab-badges">
-                    <span class="badge {{ $currentTab === 'sla' ? 'bg-white text-primary' : 'bg-primary text-white' }} rounded-pill">
-                        SLA {{ $slaMetrics['compliance_persen'] ?? 100 }}%
+                <a href="{{ route('admin.transaksi.index', ['tab' => 'sla']) }}"
+                   class="nav-tab-pill {{ $currentTab === 'sla' ? 'active' : '' }}"
+                   draggable="false"
+                   aria-current="{{ $currentTab === 'sla' ? 'page' : 'false' }}">
+                    <span class="nav-tab-main">
+                        <i class="bi bi-shield-check fs-6"></i>
+                        <span class="nav-tab-label">Monitoring SLA</span>
                     </span>
-                    @if(($slaMetrics['aktif'] ?? 0) > 0)
-                        <span class="badge bg-danger rounded-pill">{{ $slaMetrics['aktif'] }} Aktif</span>
-                    @endif
-                </span>
-            </a>
+                    <span class="nav-tab-badges">
+                        <span class="badge {{ $currentTab === 'sla' ? 'bg-white text-primary' : 'bg-primary text-white' }} rounded-pill">
+                            SLA {{ $slaMetrics['compliance_persen'] ?? 100 }}%
+                        </span>
+                        @if(($slaMetrics['aktif'] ?? 0) > 0)
+                            <span class="badge bg-danger rounded-pill">{{ $slaMetrics['aktif'] }} Aktif</span>
+                        @endif
+                    </span>
+                </a>
+            </div>
+        </div>
+        <div class="transaksi-nav-hint" aria-hidden="true">
+            <i class="bi bi-arrow-left-right"></i>
+            <span>Geser untuk melihat semua tab</span>
         </div>
     </div>
 
@@ -2893,6 +2902,83 @@ function changePerPage(param, value) {
     if (param === 'per_page_request') url.searchParams.delete('page_request');
     window.location.href = url.toString();
 }
+
+// 9. Swipe/Slide Navigation Bar Helper (Edge Fade, Auto-Center Active Tab, Mouse/Touch Drag & Wheel)
+(function initTransaksiSwipeNav() {
+    const section = document.getElementById('transaksiNavSection');
+    const wrapper = document.getElementById('transaksiNavWrapper');
+    const track = document.getElementById('transaksiMainNav');
+    if (!section || !wrapper || !track) return;
+
+    const updateNavScrollState = () => {
+        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        const isScrollable = maxScroll > 4;
+        section.classList.toggle('is-scrollable', isScrollable);
+        wrapper.classList.toggle('can-scroll-left', isScrollable && track.scrollLeft > 6);
+        wrapper.classList.toggle('can-scroll-right', isScrollable && track.scrollLeft < maxScroll - 6);
+    };
+
+    const centerActiveTab = () => {
+        const active = track.querySelector('.nav-tab-pill.active');
+        if (active && track.scrollWidth > track.clientWidth + 4) {
+            const targetLeft = active.offsetLeft - (track.clientWidth - active.offsetWidth) / 2;
+            track.scrollLeft = Math.max(0, Math.min(targetLeft, track.scrollWidth - track.clientWidth));
+        }
+        updateNavScrollState();
+    };
+
+    // Mouse wheel horizontal slide when hovering over tab bar
+    track.addEventListener('wheel', (e) => {
+        if (track.scrollWidth <= track.clientWidth + 4) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            track.scrollLeft += e.deltaY;
+            e.preventDefault();
+        }
+    }, { passive: false });
+
+    // Smooth mouse click-and-drag support (for desktop DevTools / mouse testing) without breaking link clicks
+    let isPointerDown = false;
+    let startX = 0;
+    let startScrollLeft = 0;
+    let hasDragged = false;
+
+    track.addEventListener('mousedown', (e) => {
+        if (track.scrollWidth <= track.clientWidth + 4) return;
+        isPointerDown = true;
+        hasDragged = false;
+        startX = e.pageX;
+        startScrollLeft = track.scrollLeft;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isPointerDown) return;
+        const dx = e.pageX - startX;
+        if (Math.abs(dx) > 6) {
+            hasDragged = true;
+            track.scrollLeft = startScrollLeft - dx;
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        isPointerDown = false;
+        setTimeout(() => { hasDragged = false; }, 60);
+    });
+
+    track.addEventListener('click', (e) => {
+        if (hasDragged) {
+            e.preventDefault();
+        }
+    }, true);
+
+    track.addEventListener('scroll', updateNavScrollState, { passive: true });
+    window.addEventListener('resize', updateNavScrollState, { passive: true });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', centerActiveTab);
+    } else {
+        requestAnimationFrame(centerActiveTab);
+    }
+})();
 </script>
 @endpush
 

@@ -1410,6 +1410,7 @@ html,
 body,
 .app-shell,
 .app-main,
+.app-main-wrapper,
 .app-content {
     max-width: 100%;
     overflow-x: clip;

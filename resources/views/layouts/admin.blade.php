@@ -23,7 +23,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Admin Layout Styles -->
-    <link rel="stylesheet" href="{{ asset('css/admin/layout.css') }}?v={{ file_exists(public_path('css/admin/layout.css')) ? filemtime(public_path('css/admin/layout.css')) : time() }}">
+    <link rel="stylesheet" href="{{ asset('css/admin/layout.css') }}?v={{ file_exists(public_path('css/admin/layout.css')) ? substr(md5_file(public_path('css/admin/layout.css')), 0, 10) : time() }}">
     @stack('styles')
 </head>
 <body>

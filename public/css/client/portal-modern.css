@@ -2190,3 +2190,77 @@ html {
     flex-shrink: 0;
     gap: 0.5rem;
 }
+
+/* =========================================================
+   GLOBAL MOBILE & TABLET RESPONSIVENESS — CLIENT PORTAL
+   ========================================================= */
+html,
+body.cp-body {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.cp-body .table-responsive {
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}
+
+@media (max-width: 767.98px) {
+    .cp-body .modal-dialog,
+    .cp-body .modal-dialog.modal-lg,
+    .cp-body .modal-dialog.modal-xl {
+        max-width: calc(100vw - 1rem) !important;
+        width: calc(100vw - 1rem) !important;
+        margin: 0.5rem auto !important;
+    }
+
+    .cp-body .modal-dialog-scrollable .modal-content {
+        max-height: calc(100dvh - 1rem) !important;
+    }
+
+    .cp-body .modal-header,
+    .cp-sla-modal .modal-header {
+        padding: 0.85rem 1rem !important;
+    }
+
+    .cp-body .modal-body,
+    .cp-sla-modal .modal-body {
+        padding: 0.95rem 1rem !important;
+    }
+
+    .cp-body .modal-footer,
+    .cp-sla-modal .modal-footer {
+        padding: 0.75rem 1rem !important;
+        flex-wrap: wrap !important;
+    }
+
+    .cp-body .client-topnav .dropdown-menu {
+        position: fixed !important;
+        top: 64px !important;
+        left: 0.625rem !important;
+        right: 0.625rem !important;
+        width: auto !important;
+        max-width: calc(100vw - 1.25rem) !important;
+        transform: none !important;
+    }
+
+    #unitModal #modalUnitImage {
+        max-height: 190px;
+    }
+
+    .cp-sla-toggle-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.65rem;
+    }
+}
+
+@media (max-width: 479.98px) {
+    #modalFormSewa {
+        flex-direction: column !important;
+    }
+
+    #modalFormSewa .btn {
+        width: 100%;
+    }
+}

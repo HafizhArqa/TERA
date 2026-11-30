@@ -668,3 +668,90 @@
 #kelolaInvoiceModal table td {
     vertical-align: middle !important;
 }
+
+/* =========================================================
+   MOBILE & TABLET RESPONSIVENESS — MODUL TRANSAKSI SEWA
+   ========================================================= */
+@media (max-width: 991.98px) {
+    .transaksi-page .page-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 0.85rem !important;
+    }
+
+    .transaksi-page .btn-create {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .transaksi-tabs {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 0.4rem !important;
+    }
+
+    .transaksi-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .transaksi-tabs .nav-link {
+        min-height: 40px !important;
+        padding: 0.55rem 0.8rem !important;
+        font-size: 0.81rem !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .transaksi-page .kpi-card {
+        padding: 1rem !important;
+    }
+
+    .transaksi-page .kpi-value {
+        font-size: 1.35rem !important;
+    }
+
+    .transaksi-page .module-card {
+        padding: 1.1rem !important;
+    }
+
+    .transaksi-page .module-actions .btn {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+
+    #detailTransaksiModal .modal-header,
+    #kelolaInvoiceModal .modal-header {
+        padding: 0.9rem 1rem !important;
+    }
+
+    #detailTransaksiModal .modal-body,
+    #kelolaInvoiceModal .modal-body {
+        padding: 0.95rem 1rem !important;
+    }
+
+    #detailTransaksiModal .modal-footer,
+    #kelolaInvoiceModal .modal-footer {
+        padding: 0.85rem 1rem !important;
+    }
+
+    .spec-metric-box {
+        padding: 0.7rem 0.85rem !important;
+    }
+
+    .choice-card,
+    .model-tier-card {
+        padding: 0.95rem !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .transaksi-page .table th[style*="min-width"],
+    .transaksi-page .table td[style*="min-width"] {
+        min-width: 120px !important;
+    }
+
+    .transaksi-page .table th[style*="max-width"],
+    .transaksi-page .table td[style*="max-width"] {
+        max-width: 210px !important;
+    }
+}

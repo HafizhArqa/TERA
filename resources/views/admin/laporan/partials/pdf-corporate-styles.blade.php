@@ -427,6 +427,85 @@
         white-space: nowrap;
     }
 
+    /* ── Responsive Screen Preview for Mobile & Tablet (Print A4 tetap 100% utuh) ── */
+    @media screen and (max-width: 860px) {
+        .pdf-screen-toolbar {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 12px 14px;
+            gap: 10px;
+        }
+
+        .pdf-toolbar-brand {
+            width: 100%;
+        }
+
+        .pdf-toolbar-actions {
+            width: 100%;
+            gap: 8px;
+        }
+
+        .pdf-toolbar-select {
+            min-width: 0;
+            width: 100%;
+            flex: 1 1 100%;
+        }
+
+        .pdf-btn {
+            flex: 1 1 auto;
+            justify-content: center;
+            text-align: center;
+            padding: 0 10px;
+            font-size: 12px;
+        }
+
+        .pdf-sheet {
+            width: calc(100% - 16px);
+            max-width: 210mm;
+            min-height: auto;
+            margin: 12px auto 22px;
+            padding: 14px 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .utel-top-row {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .utel-doc-footer {
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-start;
+        }
+    }
+
+    @media screen and (max-width: 640px) {
+        .pdf-sheet {
+            font-size: 8.5pt;
+            padding: 12px 10px;
+        }
+
+        .pdf-sheet table {
+            display: block;
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .pdf-sheet .utel-initial-box {
+            display: table;
+            width: auto;
+        }
+
+        .utel-idr-cell {
+            gap: 4px;
+            font-size: 8pt;
+        }
+    }
+
     @media print {
         html, body {
             background-color: #ffffff !important;
@@ -440,6 +519,12 @@
             margin: 0 !important;
             padding: 0 !important;
             box-shadow: none !important;
+            border-radius: 0 !important;
+            overflow: visible !important;
+        }
+        .pdf-sheet table {
+            display: table !important;
+            overflow: visible !important;
         }
         tr {
             page-break-inside: avoid;

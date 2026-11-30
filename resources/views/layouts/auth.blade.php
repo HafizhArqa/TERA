@@ -227,6 +227,27 @@
             }
         }
 
+        @media (max-width: 575.98px) {
+            body {
+                padding: 1.25rem 0.85rem;
+            }
+
+            .auth-card {
+                padding: 1.5rem 1.2rem !important;
+                border-radius: 16px !important;
+            }
+
+            .auth-title {
+                font-size: 1.28rem !important;
+            }
+
+            .auth-toast-stage {
+                left: 0.75rem !important;
+                right: 0.75rem !important;
+                max-width: calc(100vw - 1.5rem) !important;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .auth-watermark,
             .auth-chip-pos,

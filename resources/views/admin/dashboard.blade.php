@@ -328,30 +328,30 @@
 <!-- MODAL AUDIT TRAIL & SEMUA AKTIVITAS ADMIN                -->
 <!-- ======================================================== -->
 <div class="modal fade" id="modalLogAktivitasAdmin" tabindex="-1" aria-labelledby="modalLogAktivitasAdminLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 680px; width: 100%;">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" style="max-width: min(680px, calc(100vw - 1rem));">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <!-- Modal Header (Biru Sidebar TERA #00174B, High Contrast & Modern) -->
-            <div class="modal-header text-white p-3 px-4 d-flex align-items-center justify-content-between" style="background-color: #00174B; border-bottom: 1px solid rgba(255, 255, 255, 0.12);">
-                <div class="d-flex align-items-center" style="gap: 12px;">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; font-size: 1.2rem; background-color: #2563eb; color: #ffffff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);">
+            <div class="modal-header text-white p-3 px-3 px-sm-4 d-flex align-items-start align-items-sm-center justify-content-between gap-2" style="background-color: #00174B; border-bottom: 1px solid rgba(255, 255, 255, 0.12);">
+                <div class="d-flex align-items-center min-w-0" style="gap: 12px;">
+                    <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; font-size: 1.15rem; background-color: #2563eb; color: #ffffff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);">
                         <i class="bi bi-clock-history"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-                            <h5 class="modal-title fw-bold text-white mb-0" id="modalLogAktivitasAdminLabel" style="font-size: 1rem;">
+                            <h5 class="modal-title fw-bold text-white mb-0" id="modalLogAktivitasAdminLabel" style="font-size: 0.98rem;">
                                 Audit Trail &amp; Log Aktivitas Admin
                             </h5>
                         </div>
-                        <p class="small mb-0 mt-1" style="color: #cbd5e1; font-size: 0.8rem; line-height: 1.35;">
+                        <p class="small mb-0 mt-1" style="color: #cbd5e1; font-size: 0.78rem; line-height: 1.35;">
                             Riwayat lengkap tindakan administratif, modul transaksi kontrak sewa, dan status unit.
                         </p>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                <button type="button" class="btn-close btn-close-white shadow-none flex-shrink-0 mt-1 mt-sm-0" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
 
             <!-- Toolbar Search & Filter Modal -->
-            <div class="p-3 bg-light border-bottom d-flex flex-column" style="gap: 10px;">
+            <div class="p-3 bg-light border-bottom d-flex flex-column flex-shrink-0" style="gap: 10px;">
                 <div class="position-relative w-100">
                     <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
                     <input type="text" id="searchLogInput" class="form-control form-control-sm rounded-3 ps-5 bg-white shadow-2xs" placeholder="Cari aktivitas, admin, kontrak..." style="font-size: 0.82rem; height: 38px; border-color: #cbd5e1;">
@@ -373,42 +373,42 @@
             </div>
 
             <!-- Modal Body with Activity Cards -->
-            <div class="modal-body p-3 p-md-4" style="background-color: #f8fafc; max-height: calc(85vh - 190px); overflow-y: auto;">
+            <div class="modal-body p-3 p-md-4" style="background-color: #f8fafc; overflow-y: auto; -webkit-overflow-scrolling: touch;">
                 <div class="d-flex flex-column" id="adminLogList" style="gap: 12px;">
                     @forelse($allAdminLogs as $log)
                         <div class="admin-log-card border rounded-3 p-3 bg-white transition-all admin-log-item"
                              data-tipe="{{ $log->tipe }}"
                              data-search="{{ strtolower($log->judul . ' ' . $log->deskripsi . ' ' . $log->referensi . ' ' . $log->user_nama . ' ' . $log->tipe_label) }}"
-                             style="box-shadow: 0 1px 4px rgba(0,0,0,0.05);">
+                             style="box-shadow: 0 1px 4px rgba(0,0,0,0.05); min-width: 0; overflow-wrap: anywhere;">
                             
                             <!-- Header Row: User Info, Role, Category Badge, Timestamp -->
-                            <div class="d-flex flex-wrap justify-content-between align-items-center pb-2 mb-2 border-bottom" style="gap: 8px;">
-                                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start align-items-sm-center pb-2 mb-2 border-bottom" style="gap: 8px;">
+                                <div class="d-flex align-items-center flex-wrap min-w-0" style="gap: 6px;">
                                     <!-- Avatar Initials -->
                                     <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 shadow-2xs"
-                                          style="width: 32px; height: 32px; background-color: {{ $log->avatar_bg }}; color: {{ $log->avatar_color }}; font-size: 0.74rem;">
+                                          style="width: 30px; height: 30px; background-color: {{ $log->avatar_bg }}; color: {{ $log->avatar_color }}; font-size: 0.72rem;">
                                         {{ strtoupper(substr($log->user_nama, 0, 2)) }}
                                     </span>
                                     
                                     <!-- User Name -->
-                                    <span class="fw-bold text-dark" style="font-size: 0.85rem;">{{ $log->user_nama }}</span>
+                                    <span class="fw-bold text-dark text-break" style="font-size: 0.84rem;">{{ $log->user_nama }}</span>
                                     
                                     <!-- Role Badge -->
-                                    <span class="badge bg-light text-secondary border rounded-pill px-2 py-0.5 d-inline-flex align-items-center" style="font-size: 0.68rem;">
+                                    <span class="badge bg-light text-secondary border rounded-pill px-2 py-0.5 d-inline-flex align-items-center" style="font-size: 0.67rem;">
                                         <i class="bi bi-person-badge text-primary" style="margin-right: 4px;"></i>
                                         <span>{{ $log->user_role }}</span>
                                     </span>
                                     
                                     <!-- Category Badge -->
-                                    <span class="badge {{ $log->badge }} rounded-pill px-2 py-0.5 d-inline-flex align-items-center" style="font-size: 0.68rem;">
+                                    <span class="badge {{ $log->badge }} rounded-pill px-2 py-0.5 d-inline-flex align-items-center" style="font-size: 0.67rem;">
                                         <i class="bi {{ $log->icon }}" style="margin-right: 4px;"></i>
                                         <span>{{ $log->tipe_label }}</span>
                                     </span>
                                 </div>
 
                                 <!-- Timestamp -->
-                                <div class="small text-secondary text-nowrap d-inline-flex align-items-center ms-auto" style="font-size: 0.73rem; gap: 4px;">
-                                    <i class="bi bi-clock-history text-primary" style="margin-right: 3px;"></i>
+                                <div class="small text-secondary d-inline-flex flex-wrap align-items-center ms-sm-auto" style="font-size: 0.72rem; gap: 4px;">
+                                    <i class="bi bi-clock-history text-primary" style="margin-right: 2px;"></i>
                                     <span class="fw-semibold text-dark">{{ $log->waktu ? \Carbon\Carbon::parse($log->waktu)->translatedFormat('d M Y, H:i') : '-' }}</span>
                                     <span class="text-body-tertiary">({{ $log->waktu ? \Carbon\Carbon::parse($log->waktu)->diffForHumans() : '-' }})</span>
                                 </div>
@@ -416,19 +416,19 @@
 
                             <!-- Body: Action Title, Description & Reference -->
                             <div class="pt-1">
-                                <div class="fw-bold text-dark mb-1 d-flex align-items-center" style="font-size: 0.86rem;">
-                                    <i class="bi bi-check-circle-fill text-success" style="margin-right: 7px; font-size: 0.82rem;"></i>
-                                    <span>{{ $log->judul }}</span>
+                                <div class="fw-bold text-dark mb-1 d-flex align-items-start" style="font-size: 0.85rem; gap: 7px;">
+                                    <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1" style="font-size: 0.8rem;"></i>
+                                    <span class="text-break">{{ $log->judul }}</span>
                                 </div>
                                 
-                                <p class="text-secondary small mb-2" style="font-size: 0.815rem; line-height: 1.5; margin-left: 20px;">
+                                <p class="text-secondary small mb-2 ps-0 ps-sm-4 text-break" style="font-size: 0.81rem; line-height: 1.5;">
                                     {{ $log->deskripsi }}
                                 </p>
 
                                 @if(!empty($log->referensi))
-                                    <div style="margin-left: 20px;">
-                                        <span class="badge bg-light text-dark border font-monospace px-2.5 py-1 d-inline-flex align-items-center" style="font-size: 0.72rem;">
-                                            <i class="bi bi-link-45deg text-primary" style="margin-right: 5px; font-size: 0.88rem;"></i>
+                                    <div class="ps-0 ps-sm-4">
+                                        <span class="badge bg-light text-dark border font-monospace px-2 py-1 d-inline-flex align-items-center text-wrap text-start" style="font-size: 0.71rem; max-width: 100%; word-break: break-word;">
+                                            <i class="bi bi-link-45deg text-primary flex-shrink-0" style="margin-right: 4px; font-size: 0.88rem;"></i>
                                             <span>{{ $log->referensi }}</span>
                                         </span>
                                     </div>
@@ -451,9 +451,9 @@
             </div>
 
             <!-- Modal Footer -->
-            <div class="modal-footer bg-light p-2.5 px-4 d-flex justify-content-between align-items-center">
+            <div class="modal-footer bg-light p-2.5 px-3 px-sm-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span class="small text-secondary d-flex align-items-center" style="font-size: 0.76rem;">
-                    <i class="bi bi-info-circle-fill text-primary" style="margin-right: 6px;"></i>
+                    <i class="bi bi-info-circle-fill text-primary flex-shrink-0" style="margin-right: 6px;"></i>
                     <span>Menampilkan {{ count($allAdminLogs) }} aktivitas admin terkini.</span>
                 </span>
                 <button type="button" class="btn btn-sm btn-secondary px-3 py-1.5 rounded-3 fw-semibold shadow-xs" data-bs-dismiss="modal">

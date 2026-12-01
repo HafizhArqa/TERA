@@ -41,7 +41,7 @@
     @endif
 
     <!-- Login Form -->
-    <form method="POST" action="{{ route('login') }}" novalidate>
+    <form method="POST" action="{{ route('login', [], false) }}" id="teraLoginForm" novalidate>
         @csrf
 
         <!-- Email Address / Username -->
@@ -87,7 +87,7 @@
         </div>
 
         <!-- Submit Button -->
-        <button type="submit" class="btn btn-primary-tera w-100 mb-3">
+        <button type="submit" id="teraLoginSubmitBtn" class="btn btn-primary-tera w-100 mb-3">
             Log In
         </button>
 
@@ -108,5 +108,81 @@
         document.getElementById('login').value = email;
         document.getElementById('password').value = password;
     }
+
+    (function initResilientLoginForm() {
+        const form = document.getElementById('teraLoginForm');
+        const submitBtn = document.getElementById('teraLoginSubmitBtn');
+        if (!form || !submitBtn) return;
+
+        const csrfEndpoint = @json(route('csrf.token', [], false));
+        let lastTokenSyncAt = Date.now();
+        let isSubmitting = false;
+        let refreshInFlight = null;
+
+        function refreshCsrfToken(timeoutMs = 2000) {
+            if (refreshInFlight) {
+                return refreshInFlight;
+            }
+
+            refreshInFlight = (async () => {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    const res = await fetch(csrfEndpoint, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: controller.signal,
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data && data.token) {
+                        const tokenInput = form.querySelector('input[name="_token"]');
+                        if (tokenInput) tokenInput.value = data.token;
+                        lastTokenSyncAt = Date.now();
+                    }
+                } catch (_) {
+                    // Fallback ke token yang ada jika jaringan sementara tidak merespons
+                } finally {
+                    clearTimeout(timer);
+                    refreshInFlight = null;
+                }
+            })();
+
+            return refreshInFlight;
+        }
+
+        // Segarkan CSRF token secara senyap saat pengguna berpindah kembali ke tab login (termasuk skenario 2 tab)
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible' && (Date.now() - lastTokenSyncAt) > 3000) {
+                refreshCsrfToken();
+            }
+        });
+
+        window.addEventListener('focus', function () {
+            if ((Date.now() - lastTokenSyncAt) > 15000) {
+                refreshCsrfToken();
+            }
+        });
+
+        // Cegah double-submit (klik 2x) dan pastikan token segar sebelum POST jika halaman sempat idle
+        form.addEventListener('submit', async function (event) {
+            if (isSubmitting) {
+                event.preventDefault();
+                return;
+            }
+
+            isSubmitting = true;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Signing in...';
+
+            if (refreshInFlight || (Date.now() - lastTokenSyncAt) > 15000) {
+                event.preventDefault();
+                await (refreshInFlight || refreshCsrfToken(2000));
+                form.submit();
+            }
+        });
+    })();
 </script>
 @endpush

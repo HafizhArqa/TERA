@@ -26,13 +26,49 @@ $app = Application::configure(basePath: dirname(__DIR__))
                     $request->session()->regenerateToken();
                 }
 
-                $target = $request->is('login', 'register', 'forgot-password', 'reset-password')
-                    ? url()->current()
-                    : ($request->headers->get('referer') ?: route('login'));
+                // Jika double-submit pada /login dan request pertama sudah berhasil login, langsung arahkan ke dashboard
+                if ($request->is('login') && auth()->check()) {
+                    $user = auth()->user();
+                    return redirect()->route(strtolower((string) $user->role) === 'admin' ? 'admin.dashboard' : 'pelanggan.dashboard');
+                }
+
+                // Jika sesi sudah habis lalu klik Logout, arahkan bersih ke halaman login tanpa alert error merah
+                if ($request->is('logout')) {
+                    return redirect()->route('login')
+                        ->with('status_title', 'Session Ended')
+                        ->with('status_icon', 'bi-clock-history')
+                        ->with('status', 'Your previous session has ended. Please log in again.');
+                }
+
+                if ($request->is('login', 'register', 'forgot-password')) {
+                    return redirect(url()->current())
+                        ->withInput($request->except(['password', 'password_confirmation', '_token']))
+                        ->with('status_title', 'Session Refreshed')
+                        ->with('status_icon', 'bi-arrow-clockwise')
+                        ->with('status', 'The page was idle and has been refreshed automatically. Please submit again.');
+                }
+
+                if ($request->is('reset-password', 'verify-otp', 'verify-otp/*', 'register/verify-otp', 'register/resend-otp')) {
+                    $authTarget = $request->headers->get('referer') ?: route('login');
+                    return redirect($authTarget)
+                        ->withInput($request->except(['password', 'password_confirmation', '_token']))
+                        ->with('status_title', 'Session Refreshed')
+                        ->with('status_icon', 'bi-arrow-clockwise')
+                        ->with('status', 'The page was idle and has been refreshed automatically. Please submit again.');
+                }
+
+                if (! auth()->check()) {
+                    return redirect()->route('login')
+                        ->with('status_title', 'Session Expired')
+                        ->with('status_icon', 'bi-clock-history')
+                        ->with('status', 'Your session expired due to inactivity. Please log in again.');
+                }
+
+                $target = $request->headers->get('referer') ?: route('login');
 
                 return redirect($target)
                     ->withInput($request->except(['password', 'password_confirmation', '_token']))
-                    ->with('error', 'Your session expired due to inactivity. Please try again.');
+                    ->with('error', 'Sesi formulir sempat kedaluwarsa. Silakan ulangi pengiriman sekali lagi.');
             }
 
             return null;

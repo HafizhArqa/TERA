@@ -13,6 +13,9 @@ use App\Http\Controllers\Auth\RegisterOtpVerificationController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('csrf-token', [AuthenticatedSessionController::class, 'csrfToken'])
+    ->name('csrf.token');
+
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');

@@ -58,11 +58,11 @@ class LoginRequest extends FormRequest
         $loginLower = strtolower($login);
         $isEmail = filter_var($login, FILTER_VALIDATE_EMAIL) !== false;
 
-        // 1. Cek terlebih dahulu apakah email/username terdaftar di database (case-insensitive)
+        // 1. Cek terlebih dahulu apakah email/username terdaftar di database (case-insensitive & bebas spasi berlebih)
         $user = $isEmail
-            ? User::whereRaw('LOWER(email) = ?', [$loginLower])->first()
-            : User::whereRaw('LOWER(username) = ?', [$loginLower])
-                ->orWhereRaw('LOWER(email) = ?', [$loginLower])
+            ? User::whereRaw('LOWER(TRIM(email)) = ?', [$loginLower])->first()
+            : User::whereRaw('LOWER(TRIM(username)) = ?', [$loginLower])
+                ->orWhereRaw('LOWER(TRIM(email)) = ?', [$loginLower])
                 ->first();
 
         if (! $user) {
@@ -75,8 +75,13 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        // 2. Validasi password akun yang ditemukan
-        if (! Hash::check((string) $this->input('password'), (string) $user->password)) {
+        // 2. Validasi password akun yang ditemukan (termasuk toleransi spasi tak sengaja di awal/akhir hasil copy-paste)
+        $rawPassword = (string) $this->input('password');
+        $trimmedPassword = trim($rawPassword);
+        $isValidPassword = Hash::check($rawPassword, (string) $user->password)
+            || ($trimmedPassword !== $rawPassword && $trimmedPassword !== '' && Hash::check($trimmedPassword, (string) $user->password));
+
+        if (! $isValidPassword) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

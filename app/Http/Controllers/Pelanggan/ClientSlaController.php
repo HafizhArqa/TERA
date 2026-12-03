@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Pelanggan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pelanggan\ConfirmClientSlaRequest;
+use App\Http\Requests\Pelanggan\EvaluateContractSlaRequest;
 use App\Http\Requests\Pelanggan\StoreClientSlaRequest;
+use App\Models\ActivityLog;
 use App\Models\KontrakSewa;
 use App\Models\SlaTicket;
 use App\Services\ClientPortalService;
+use App\Services\SchemaCompatibilityService;
 use App\Services\SlaAutomationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class ClientSlaController extends Controller
 {
@@ -81,5 +85,58 @@ class ClientSlaController extends Controller
         } catch (\Throwable $e) {
             return redirect()->back()->with('error', 'Gagal mengonfirmasi tiket SLA: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Penilaian kinerja layanan PT Utama Telekomindo dari sisi Klien berbasis standar kontrak (toleransi 3%).
+     * Klien memilih tingkat evaluasi resmi kontrak (bukan ketik persen bebas), lalu otomatis menghitung sanksi denda jika < target kontrak.
+     */
+    public function evaluasiKontrak(EvaluateContractSlaRequest $request, $id)
+    {
+        SchemaCompatibilityService::ensureKontrakRevisionColumns();
+
+        $pelangganIds = $this->clientPortalService->getRelevantPelangganIds();
+        $kontrak = KontrakSewa::with('pelanggan')
+            ->where('id_kontrak', $id)
+            ->whereIn('id_pelanggan', $pelangganIds)
+            ->firstOrFail();
+
+        if ($kontrak->status_kontrak !== 'Aktif' || $kontrak->tipe_transaksi === 'Jual Lepas') {
+            return redirect()->back()
+                ->with('error', 'Evaluasi kinerja SLA hanya tersedia untuk kontrak sewa yang berstatus Aktif.');
+        }
+
+        $validated = $request->validated();
+        $tierKey = $validated['tingkat_kinerja'];
+        $tier = SlaAutomationService::CLIENT_SLA_EVALUATION_TIERS[$tierKey];
+        $skor = (float) $tier['skor'];
+        $catatan = trim((string) ($validated['catatan_evaluasi'] ?? ''));
+
+        $updated = $this->slaService->syncContractSlaPricing((int) $kontrak->id_kontrak, $skor, false) ?: $kontrak->fresh();
+
+        if (Schema::hasColumn('kontrak_sewa', 'sla_evaluasi_klien_catatan')) {
+            $updated->sla_evaluasi_klien_catatan = $catatan !== '' ? $catatan : $tier['label'];
+            $updated->sla_evaluasi_klien_at = now();
+            $updated->save();
+        }
+
+        $fin = $this->slaService->getContractSlaFinancials($updated);
+        $statusRingkas = $fin['kena_denda']
+            ? "KENA DENDA SLA (-{$fin['penalti_persen']}% / -Rp " . number_format($fin['potongan_bulanan'], 0, ',', '.') . '/bln)'
+            : "Memenuhi standar kontrak (>= {$fin['sla_target_persen']}%, toleransi {$fin['toleransi_persen']}%, Denda Rp 0)";
+
+        ActivityLog::catat(
+            $updated->id_request,
+            $updated->id_kontrak,
+            'Evaluasi Kinerja SLA oleh Klien',
+            "Mitra ({$updated->pelanggan?->nama_perusahaan}) menilai kinerja PT untuk kontrak {$updated->nomor_kontrak}: {$tier['label']} -> {$statusRingkas}." . ($catatan !== '' ? " Catatan: {$catatan}" : '')
+        );
+
+        $waUrl = ClientPortalService::generateSlaEvaluationWhatsAppUrl($updated, $fin, $catatan !== '' ? $catatan : $tier['label']);
+
+        return redirect()->back()
+            ->with('success', "Penilaian kinerja SLA kontrak {$updated->nomor_kontrak} ({$fin['sla_persen']}%) tersimpan: {$statusRingkas}.")
+            ->with('wa_redirect_url', $waUrl)
+            ->with('wa_redirect_label', 'Kirim Notif WA Direktur U-TEL');
     }
 }

@@ -42,7 +42,7 @@
         $companyEmailAlt = config('tera.company_email_alt', 'info@utel.co.id');
         $waHelpUrl = \App\Services\WhatsAppNotificationService::getClickToChatUrl(
             $adminWaNumber,
-            "Halo Tim Support *PT Utama Telekomindo*,\nSaya dari *" . ($activePel->nama_perusahaan ?? 'Mitra Klien') . "* ingin berkonsultasi mengenai layanan sewa perangkat telekomunikasi TERA."
+            "Yth. Bapak/Ibu *Direktur / CEO PT Utama Telekomindo*,\nSaya dari *" . ($activePel->nama_perusahaan ?? 'Mitra Klien') . "* ingin berkoordinasi mengenai layanan sewa perangkat telekomunikasi TERA."
         );
         $userDisplayTitle = $activePel ? $activePel->nama_perusahaan : (auth()->user()->displayName ?? 'Akun Pelanggan');
         $userInitial = strtoupper(substr(trim(preg_replace('/^(PT\.?|CV\.?)\s+/i', '', $userDisplayTitle)), 0, 2) ?: 'CL');
@@ -655,6 +655,21 @@
             const modalEl = event.target;
             if (modalEl && modalEl.parentElement !== document.body && !modalEl.closest('form')) {
                 document.body.appendChild(modalEl);
+            }
+        });
+
+        // Batas ukuran upload global (maks 2 MB untuk gambar, 3 MB untuk dokumen) agar server tidak berat
+        document.addEventListener('change', (event) => {
+            const input = event.target;
+            if (!input || input.tagName !== 'INPUT' || input.type !== 'file' || !input.files || !input.files.length) return;
+            const file = input.files[0];
+            const isImage = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif)$/i.test(file.name || '');
+            const maxMb = parseFloat(input.dataset.maxMb || (isImage ? '2' : '3')) || 2;
+            const maxBytes = maxMb * 1024 * 1024;
+            if (file.size > maxBytes) {
+                const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+                alert(`Ukuran berkas "${file.name}" (${sizeMb} MB) melebihi batas maksimal ${maxMb} MB. Silakan kompres gambar/berkas terlebih dahulu.`);
+                input.value = '';
             }
         });
 

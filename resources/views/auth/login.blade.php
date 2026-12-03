@@ -25,14 +25,30 @@
                 || str_contains($loginErrorLower, 'not registered')
                 || str_contains($loginErrorLower, 'tidak ditemukan')
                 || str_contains($loginErrorLower, 'belum terdaftar');
+            $isLockedOut = (bool) session('login_show_forgot_password');
+            $showForgotHint = $isLockedOut || (bool) session('login_hint_forgot_password');
+            $forgotEmailPrefill = session('login_forgot_email', old('login'));
+            $forgotUrl = Route::has('password.request')
+                ? route('password.request', $forgotEmailPrefill ? ['email' => $forgotEmailPrefill] : [])
+                : '#';
         @endphp
         <div class="alert fade show auth-alert auth-alert-danger" role="alert">
             <span class="auth-alert-icon" aria-hidden="true">
-                <i class="bi {{ $isAccountMissing ? 'bi-person-x-fill' : 'bi-exclamation-triangle-fill' }}"></i>
+                <i class="bi {{ $isLockedOut ? 'bi-shield-lock-fill' : ($isAccountMissing ? 'bi-person-x-fill' : 'bi-exclamation-triangle-fill') }}"></i>
             </span>
             <div class="auth-alert-body">
-                <div class="auth-alert-title">{{ $isAccountMissing ? 'Account Not Found' : 'Login Failed' }}</div>
+                <div class="auth-alert-title">
+                    {{ $isLockedOut ? 'Akun Dikunci Sementara' : ($isAccountMissing ? 'Account Not Found' : 'Login Failed') }}
+                </div>
                 <div class="auth-alert-text">{{ $loginErrorText }}</div>
+                @if ($showForgotHint && Route::has('password.request'))
+                    <div class="mt-2">
+                        <a href="{{ $forgotUrl }}" class="btn btn-sm btn-danger rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1" style="font-size: 0.76rem;">
+                            <i class="bi bi-key-fill"></i>
+                            <span>Reset via Forgot Password</span>
+                        </a>
+                    </div>
+                @endif
             </div>
             <button type="button" class="auth-alert-close" data-bs-dismiss="alert" aria-label="Close">
                 <i class="bi bi-x-lg"></i>
@@ -41,7 +57,7 @@
     @endif
 
     <!-- Login Form -->
-    <form method="POST" action="{{ route('login', [], false) }}" id="teraLoginForm" novalidate>
+    <form method="POST" action="{{ route('login', [], false) }}" id="teraLoginForm" autocomplete="on" novalidate>
         @csrf
 
         <!-- Email Address / Username -->
@@ -61,7 +77,7 @@
         </div>
 
         <!-- Password -->
-        <div class="mb-4">
+        <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <label for="password" class="form-label mb-0">Password</label>
                 @if (Route::has('password.request'))
@@ -83,6 +99,16 @@
                 <button type="button" class="password-toggle-btn" onclick="togglePassword('password', 'password-toggle-icon')" tabindex="-1" aria-label="Toggle password visibility">
                     <i id="password-toggle-icon" class="bi bi-eye"></i>
                 </button>
+            </div>
+        </div>
+
+        <!-- Remember Me / Simpan Login -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="remember" value="1" id="remember" {{ old('remember', true) ? 'checked' : '' }}>
+                <label class="form-check-label small text-secondary" for="remember">
+                    Ingat saya &amp; simpan sesi login di perangkat ini
+                </label>
             </div>
         </div>
 
@@ -166,7 +192,18 @@
             }
         });
 
-        // Cegah double-submit (klik 2x) dan pastikan token segar sebelum POST jika halaman sempat idle
+        // Segarkan CSRF saat user mulai mengetik setelah idle agar submit tetap native (mendukung Save Password browser)
+        ['login', 'password'].forEach(function (fieldId) {
+            const el = document.getElementById(fieldId);
+            if (!el) return;
+            el.addEventListener('focus', function () {
+                if ((Date.now() - lastTokenSyncAt) > 20000) {
+                    refreshCsrfToken();
+                }
+            });
+        });
+
+        // Cegah double-submit (klik 2x) dan pastikan token segar sebelum POST jika halaman sempat lama idle
         form.addEventListener('submit', async function (event) {
             if (isSubmitting) {
                 event.preventDefault();
@@ -177,7 +214,7 @@
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Signing in...';
 
-            if (refreshInFlight || (Date.now() - lastTokenSyncAt) > 15000) {
+            if (refreshInFlight || (Date.now() - lastTokenSyncAt) > 60000) {
                 event.preventDefault();
                 await (refreshInFlight || refreshCsrfToken(2000));
                 form.submit();

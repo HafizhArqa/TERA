@@ -374,6 +374,16 @@
                             <!-- Total Tagihan -->
                             <td class="text-end">
                                 <div class="fw-bold text-dark text-nowrap" style="font-size: 0.88rem;">Rp {{ number_format($inv->total_tagihan, 0, ',', '.') }}</div>
+                                @if((float) ($inv->ppn_persen ?? 0) > 0 || (float) ($inv->pph23_persen ?? 0) > 0)
+                                    <div class="d-flex justify-content-end gap-1 flex-wrap mt-0.5">
+                                        @if((float) ($inv->ppn_persen ?? 0) > 0)
+                                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size: 0.64rem;">+PPN 11%</span>
+                                        @endif
+                                        @if((float) ($inv->pph23_persen ?? 0) > 0)
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size: 0.64rem;">-PPh23 2%</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
 
                             <!-- Terbayar -->
@@ -563,20 +573,20 @@
                             <div class="card border-0 shadow-sm rounded-3 p-3 h-100 bg-white">
                                 <div class="fw-bold text-dark small text-uppercase mb-2 d-flex align-items-center gap-2">
                                     <i class="bi bi-building-fill text-success"></i>
-                                    <span>Kontak Admin (PT Utama Telekomindo)</span>
+                                    <span>Kontak Direktur / CEO PT Utama Telekomindo</span>
                                 </div>
                                 <div class="mb-2">
-                                    <label class="form-label small text-muted mb-1">Email Admin (CC Tembusan):</label>
+                                    <label class="form-label small text-muted mb-1">Email PT / Admin (CC Tembusan):</label>
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text bg-light"><i class="bi bi-envelope-check text-success"></i></span>
-                                        <input type="email" name="email_admin" id="notifAdminEmail" class="form-control" value="teraapp6@gmail.com" placeholder="contoh: teraapp6@gmail.com">
+                                        <input type="email" name="email_admin" id="notifAdminEmail" class="form-control" value="{{ config('tera.admin_email', 'pt.utama@ymail.com') }}" placeholder="pt.utama@ymail.com">
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="form-label small text-muted mb-1">No. WhatsApp Admin:</label>
+                                    <label class="form-label small text-muted mb-1">No. WhatsApp Direktur / CEO U-TEL:</label>
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text bg-light"><i class="bi bi-whatsapp text-success"></i></span>
-                                        <input type="text" name="wa_admin" id="notifAdminWa" class="form-control" value="081381541032" placeholder="contoh: 081381541032">
+                                        <input type="text" name="wa_admin" id="notifAdminWa" class="form-control" value="{{ config('tera.admin_wa_number', '+62 815-9507-569') }}" placeholder="+62 815-9507-569">
                                     </div>
                                 </div>
                             </div>
@@ -732,6 +742,7 @@
                                 <option value="Pelunasan">Pelunasan</option>
                                 <option value="Termin">Termin</option>
                                 <option value="OTC">OTC (Instalasi)</option>
+                                <option value="Ganti Rugi">Ganti Rugi (Rusak/Hilang)</option>
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -755,8 +766,23 @@
                             <input type="date" name="tgl_jatuh_tempo" id="editAngsuranInvJatuhTempo" class="form-control" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-secondary">Nominal Tagihan (Rp) <span class="text-danger">*</span></label>
-                            <input type="number" step="0.01" name="total_tagihan" id="editAngsuranInvNominal" class="form-control fw-bold text-primary" required>
+                            <label class="form-label small fw-bold text-secondary">Nominal Dasar / DPP (Rp) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" name="nominal_dasar" id="editAngsuranInvDpp" class="form-control fw-bold text-primary" oninput="previewEditAngsuranTax()" required>
+                            <input type="hidden" name="total_tagihan" id="editAngsuranInvNominal" value="0">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">Skema Pajak (Pilih Otomatis — Tersinkron ke Klien)</label>
+                        <select name="jenis_pajak" id="editAngsuranInvJenisPajak" class="form-select" onchange="previewEditAngsuranTax()">
+                            <option value="none">Tanpa Pajak (0%)</option>
+                            <option value="ppn_11">PPN 11% (Penjualan &amp; Sewa Barang)</option>
+                            <option value="pph23_2">Potongan PPh 23 2% (Jasa Instalasi / Jasa Barang)</option>
+                            <option value="ppn_11_pph23_2">PPN 11% + Potongan PPh 23 2% (Sewa &amp; Jasa Lengkap)</option>
+                        </select>
+                        <div class="p-2.5 mt-2 rounded-3 bg-light border small" style="font-size: 0.78rem;">
+                            <div class="d-flex justify-content-between"><span>+ PPN 11%:</span><strong id="editAngsuranPpnPrev">Rp 0</strong></div>
+                            <div class="d-flex justify-content-between text-danger"><span>&minus; Potongan PPh 23 (2%):</span><strong id="editAngsuranPphPrev">-Rp 0</strong></div>
+                            <div class="d-flex justify-content-between pt-1 mt-1 border-top fw-bold text-primary"><span>Total Tagihan Neto:</span><strong id="editAngsuranTotalPrev">Rp 0</strong></div>
                         </div>
                     </div>
                     <div class="mb-0">
@@ -923,6 +949,23 @@ function openRiwayatNotifikasiModal(id, noInv) {
     modal.show();
 }
 
+function previewEditAngsuranTax() {
+    const base = Math.max(0, parseFloat(document.getElementById('editAngsuranInvDpp')?.value || '0') || 0);
+    const mode = document.getElementById('editAngsuranInvJenisPajak')?.value || 'none';
+    const ppn = (mode === 'ppn_11' || mode === 'ppn_11_pph23_2') ? Math.round(base * 0.11) : 0;
+    const pph = (mode === 'pph23_2' || mode === 'ppn_11_pph23_2') ? Math.round(base * 0.02) : 0;
+    const total = Math.max(0, base + ppn - pph);
+
+    const hidden = document.getElementById('editAngsuranInvNominal');
+    if (hidden) hidden.value = total;
+    const ppnEl = document.getElementById('editAngsuranPpnPrev');
+    const pphEl = document.getElementById('editAngsuranPphPrev');
+    const totEl = document.getElementById('editAngsuranTotalPrev');
+    if (ppnEl) ppnEl.textContent = 'Rp ' + ppn.toLocaleString('id-ID');
+    if (pphEl) pphEl.textContent = '-Rp ' + pph.toLocaleString('id-ID');
+    if (totEl) totEl.textContent = 'Rp ' + total.toLocaleString('id-ID');
+}
+
 function openEditInvoiceAngsuranModal(inv) {
     const form = document.getElementById('formEditInvoiceAngsuran');
     form.action = `/admin/invoice/${inv.id_pembayaran}`;
@@ -935,9 +978,12 @@ function openEditInvoiceAngsuranModal(inv) {
         tglTempo = String(inv.tgl_jatuh_tempo).substring(0, 10);
     }
     document.getElementById('editAngsuranInvJatuhTempo').value = tglTempo;
-    document.getElementById('editAngsuranInvNominal').value = inv.total_tagihan;
+    const dppVal = (inv.nominal_dasar && parseFloat(inv.nominal_dasar) > 0) ? inv.nominal_dasar : inv.total_tagihan;
+    document.getElementById('editAngsuranInvDpp').value = dppVal;
+    document.getElementById('editAngsuranInvJenisPajak').value = inv.jenis_pajak || 'none';
     document.getElementById('editAngsuranInvStatus').value = inv.status_bayar;
     document.getElementById('editAngsuranInvCatatan').value = inv.catatan || '';
+    previewEditAngsuranTax();
 
     new bootstrap.Modal(document.getElementById('modalEditInvoiceAngsuran')).show();
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\KontrakSewa;
+use App\Models\Pelanggan;
 use App\Models\PembayaranInvoice;
 use App\Models\RentalRequestItem;
 use App\Models\Unit;
@@ -144,9 +145,24 @@ class LaporanPendapatanController extends Controller
 
         $searchTransaksi = trim((string) $request->input('search_transaksi', ''));
         $statusTransaksi = trim((string) $request->input('status_transaksi', 'Semua'));
+        $periodeMode     = in_array($request->input('periode_mode'), ['semua', 'bulanan', 'tahunan'], true)
+            ? (string) $request->input('periode_mode')
+            : 'semua';
+        $selectedBulan   = max(1, min(12, (int) $request->input('bulan', now()->month)));
+        $selectedTahun   = max(2020, min(2099, (int) $request->input('tahun', now()->year)));
+        $selectedPelangganId = $request->filled('pelanggan_id') ? (int) $request->input('pelanggan_id') : null;
+
+        $daftarPelanggan = Pelanggan::orderBy('nama_perusahaan', 'asc')->get();
+        $daftarTahun = range(max(2024, now()->year - 2), now()->year + 1);
+
+        $filteredCollection = $this->laporanQuery
+            ->buildFilteredInvoicesQuery($searchTransaksi, $statusTransaksi, null, $selectedPelangganId, $periodeMode, $selectedBulan, $selectedTahun)
+            ->orderBy('id_pembayaran', 'desc')
+            ->get();
+        $incomeSummary = $this->laporanQuery->summarizeIncomeByClient($filteredCollection);
 
         $queryInvoices = $this->laporanQuery
-            ->buildFilteredInvoicesQuery($searchTransaksi, $statusTransaksi)
+            ->buildFilteredInvoicesQuery($searchTransaksi, $statusTransaksi, null, $selectedPelangganId, $periodeMode, $selectedBulan, $selectedTahun)
             ->orderBy('id_pembayaran', 'desc');
 
         $paginatedInvoices = $queryInvoices->paginate($perPageTransaksi, ['*'], 'page_transaksi')
@@ -193,18 +209,49 @@ class LaporanPendapatanController extends Controller
             'sumberPendapatan',
             'transactions',
             'searchTransaksi',
-            'statusTransaksi'
+            'statusTransaksi',
+            'periodeMode',
+            'selectedBulan',
+            'selectedTahun',
+            'selectedPelangganId',
+            'daftarPelanggan',
+            'daftarTahun',
+            'incomeSummary'
         ));
     }
 
     /**
      * Tampilan Cetak Laporan Pendapatan & Contract Expenditure Report (PDF Korporat PT Utama Telekomindo / U-TEL).
+     * Mendukung filter Keseluruhan vs Per Klien dan periode Bulanan / Tahunan dengan penjumlahan pemasukan dipisah per klien.
      */
     public function cetakPdf(Request $request)
     {
         $searchTransaksi = trim((string) $request->input('search_transaksi', ''));
         $statusTransaksi = trim((string) $request->input('status_transaksi', 'Semua'));
         $selectedKontrakId = $request->filled('kontrak_id') ? (int) $request->input('kontrak_id') : null;
+        $selectedPelangganId = $request->filled('pelanggan_id') ? (int) $request->input('pelanggan_id') : null;
+        $periodeMode = in_array($request->input('periode_mode'), ['semua', 'bulanan', 'tahunan'], true)
+            ? (string) $request->input('periode_mode')
+            : 'semua';
+        $selectedBulan = max(1, min(12, (int) $request->input('bulan', now()->month)));
+        $selectedTahun = max(2020, min(2099, (int) $request->input('tahun', now()->year)));
+
+        $daftarPelanggan = Pelanggan::orderBy('nama_perusahaan', 'asc')->get();
+        $selectedPelanggan = $selectedPelangganId ? $daftarPelanggan->firstWhere('id_pelanggan', $selectedPelangganId) : null;
+        $daftarTahun = range(max(2024, now()->year - 2), now()->year + 1);
+
+        $bulanNamaList = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+            7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $periodeLabel = match ($periodeMode) {
+            'bulanan' => 'Bulan ' . ($bulanNamaList[$selectedBulan] ?? $selectedBulan) . ' ' . $selectedTahun,
+            'tahunan' => 'Tahun ' . $selectedTahun . ' (Rekap Tahunan)',
+            default   => 'Semua Periode',
+        };
+        $scopeLabel = $selectedPelanggan
+            ? ('Per Klien: ' . $selectedPelanggan->nama_perusahaan)
+            : 'Keseluruhan (Semua Klien — Penjumlahan Dipisah per Klien)';
 
         $daftarKontrak = KontrakSewa::with(['pelanggan'])
             ->where('status_kontrak', '!=', 'Dibatalkan')
@@ -222,10 +269,20 @@ class LaporanPendapatanController extends Controller
         }
 
         $printInvoices = $this->laporanQuery
-            ->buildFilteredInvoicesQuery($searchTransaksi, $statusTransaksi, $selectedKontrak?->id_kontrak)
+            ->buildFilteredInvoicesQuery(
+                $searchTransaksi,
+                $statusTransaksi,
+                $selectedKontrak?->id_kontrak,
+                $selectedPelanggan?->id_pelanggan,
+                $periodeMode,
+                $selectedBulan,
+                $selectedTahun
+            )
             ->orderBy('tgl_jatuh_tempo', 'asc')
             ->orderBy('id_pembayaran', 'asc')
             ->get();
+
+        $incomeSummary = $this->laporanQuery->summarizeIncomeByClient($printInvoices);
 
         if ($selectedKontrak) {
             $totalContractValue = (float) $selectedKontrak->nilai_kontrak;
@@ -327,7 +384,17 @@ class LaporanPendapatanController extends Controller
             'searchTransaksi',
             'statusTransaksi',
             'reportNo',
-            'adminName'
+            'adminName',
+            'daftarPelanggan',
+            'selectedPelanggan',
+            'daftarTahun',
+            'periodeMode',
+            'selectedBulan',
+            'selectedTahun',
+            'periodeLabel',
+            'scopeLabel',
+            'bulanNamaList',
+            'incomeSummary'
         ));
     }
 }

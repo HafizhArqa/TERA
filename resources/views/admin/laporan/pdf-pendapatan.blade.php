@@ -36,15 +36,39 @@
             </div>
         </div>
         <div class="pdf-toolbar-actions">
-            <form method="GET" action="{{ route('admin.laporan-pendapatan.cetak-pdf') }}" style="display: inline-flex; align-items: center; gap: 6px; margin: 0;">
+            <form method="GET" action="{{ route('admin.laporan-pendapatan.cetak-pdf') }}" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0;">
                 @if($searchTransaksi !== '')
                     <input type="hidden" name="search_transaksi" value="{{ $searchTransaksi }}">
                 @endif
-                @if($statusTransaksi !== '' && $statusTransaksi !== 'Semua')
-                    <input type="hidden" name="status_transaksi" value="{{ $statusTransaksi }}">
+                <select name="periode_mode" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Mode Periode">
+                    <option value="semua" {{ ($periodeMode ?? 'semua') === 'semua' ? 'selected' : '' }}>Semua Periode</option>
+                    <option value="bulanan" {{ ($periodeMode ?? '') === 'bulanan' ? 'selected' : '' }}>Laporan Per Bulan</option>
+                    <option value="tahunan" {{ ($periodeMode ?? '') === 'tahunan' ? 'selected' : '' }}>Laporan Per Tahun</option>
+                </select>
+                @if(($periodeMode ?? 'semua') === 'bulanan')
+                    <select name="bulan" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Pilih Bulan">
+                        @foreach($bulanNamaList ?? [] as $bKey => $bLbl)
+                            <option value="{{ $bKey }}" {{ (int) ($selectedBulan ?? now()->month) === (int) $bKey ? 'selected' : '' }}>{{ $bLbl }}</option>
+                        @endforeach
+                    </select>
                 @endif
+                @if(in_array($periodeMode ?? 'semua', ['bulanan', 'tahunan'], true))
+                    <select name="tahun" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Pilih Tahun">
+                        @foreach($daftarTahun ?? [now()->year] as $th)
+                            <option value="{{ $th }}" {{ (int) ($selectedTahun ?? now()->year) === (int) $th ? 'selected' : '' }}>{{ $th }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                <select name="pelanggan_id" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Cakupan Klien">
+                    <option value="">Keseluruhan (Semua Klien)</option>
+                    @foreach($daftarPelanggan ?? [] as $dp)
+                        <option value="{{ $dp->id_pelanggan }}" {{ ($selectedPelanggan && $selectedPelanggan->id_pelanggan === $dp->id_pelanggan) ? 'selected' : '' }}>
+                            Per Klien: {{ $dp->nama_perusahaan }}
+                        </option>
+                    @endforeach
+                </select>
                 <select name="kontrak_id" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Pilih Kontrak">
-                    <option value="">Semua Kontrak (Laporan Konsolidasi)</option>
+                    <option value="">Semua Kontrak</option>
                     @foreach($daftarKontrak as $dk)
                         <option value="{{ $dk->id_kontrak }}" {{ ($selectedKontrak && $selectedKontrak->id_kontrak === $dk->id_kontrak) ? 'selected' : '' }}>
                             {{ $dk->nomor_kontrak }} — {{ $dk->pelanggan->nama_perusahaan ?? 'Mitra' }}
@@ -103,7 +127,12 @@
             <tr>
                 <td class="utel-meta-label">CLIENT / COMPANY</td>
                 <td class="utel-meta-colon">:</td>
-                <td class="utel-meta-value">{{ $selectedKontrak?->pelanggan?->nama_perusahaan ?? 'SELURUH MITRA KORPORAT B2B' }}</td>
+                <td class="utel-meta-value">{{ $selectedPelanggan?->nama_perusahaan ?? ($selectedKontrak?->pelanggan?->nama_perusahaan ?? 'SELURUH MITRA KORPORAT B2B (DIPISAH PER KLIEN)') }}</td>
+            </tr>
+            <tr>
+                <td class="utel-meta-label">REPORT PERIOD</td>
+                <td class="utel-meta-colon">:</td>
+                <td class="utel-meta-value">{{ strtoupper($periodeLabel ?? 'SEMUA PERIODE') }} &bull; {{ strtoupper($scopeLabel ?? 'KESELURUHAN') }}</td>
             </tr>
             <tr>
                 <td class="utel-meta-label">CONTRACTOR</td>
@@ -111,6 +140,69 @@
                 <td class="utel-meta-value">PT. UTAMA TELEKOMINDO</td>
             </tr>
         </table>
+
+        <!-- Rekapitulasi Pemasukan Dipisah per Klien -->
+        @if(!empty($incomeSummary['clients']))
+            <table class="utel-grid-table" style="margin-bottom: 10px;">
+                <thead>
+                    <tr>
+                        <th style="width: 36px;">NO</th>
+                        <th>KLIEN / PERUSAHAAN MITRA</th>
+                        <th style="width: 82px;">INVOICE MASUK</th>
+                        <th style="width: 96px;">DPP (Rp)</th>
+                        <th style="width: 84px;">PPN 11%</th>
+                        <th style="width: 84px;">PPh 23 (2%)</th>
+                        <th style="width: 112px;">PEMASUKAN KLIEN</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($incomeSummary['clients'] as $cIdx => $cRow)
+                        <tr>
+                            <td class="utel-center">{{ $cIdx + 1 }}</td>
+                            <td class="utel-bold">{{ $cRow['nama_perusahaan'] }}</td>
+                            <td class="utel-center">{{ $cRow['jumlah_lunas'] }} / {{ $cRow['jumlah_invoice'] }}</td>
+                            <td class="utel-num">{{ number_format($cRow['total_dpp'], 0, ',', '.') }}</td>
+                            <td class="utel-num">+{{ number_format($cRow['total_ppn'], 0, ',', '.') }}</td>
+                            <td class="utel-num">-{{ number_format($cRow['total_pph23'], 0, ',', '.') }}</td>
+                            <td class="utel-num utel-bold">{{ number_format($cRow['total_pemasukan'], 0, ',', '.') }}</td>
+                        </tr>
+                    @endforeach
+                    <tr class="utel-total-row">
+                        <td colspan="3">GRAND TOTAL PEMASUKAN ({{ strtoupper($periodeLabel ?? 'SEMUA PERIODE') }})</td>
+                        <td class="utel-num">{{ number_format((float) ($incomeSummary['grand_total_dpp'] ?? 0), 0, ',', '.') }}</td>
+                        <td class="utel-num">+{{ number_format((float) ($incomeSummary['grand_total_ppn'] ?? 0), 0, ',', '.') }}</td>
+                        <td class="utel-num">-{{ number_format((float) ($incomeSummary['grand_total_pph23'] ?? 0), 0, ',', '.') }}</td>
+                        <td class="utel-num">{{ number_format((float) ($incomeSummary['grand_total_pemasukan'] ?? 0), 0, ',', '.') }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        @endif
+
+        @if(($periodeMode ?? 'semua') === 'tahunan' && !empty($incomeSummary['monthly']))
+            <table class="utel-grid-table" style="margin-bottom: 10px;">
+                <thead>
+                    <tr>
+                        <th colspan="4">REKAP PEMASUKAN PER BULAN — TAHUN {{ $selectedTahun ?? now()->year }}</th>
+                    </tr>
+                    <tr>
+                        <th>BULAN</th>
+                        <th style="width: 100px;">JUMLAH INVOICE</th>
+                        <th style="width: 130px;">TOTAL TAGIHAN (Rp)</th>
+                        <th style="width: 130px;">PEMASUKAN LUNAS (Rp)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($incomeSummary['monthly'] as $mRow)
+                        <tr>
+                            <td>{{ $mRow['nama_bulan'] }} {{ $selectedTahun ?? now()->year }}</td>
+                            <td class="utel-center">{{ $mRow['jumlah_lunas'] }} / {{ $mRow['jumlah_invoice'] }}</td>
+                            <td class="utel-num">{{ number_format($mRow['total_tagihan'], 0, ',', '.') }}</td>
+                            <td class="utel-num utel-bold">{{ number_format($mRow['total_pemasukan'], 0, ',', '.') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
 
         <!-- Framed Contract Expenditure Grid (Exact Image 4 Top Summary + Invoice Table + Totals) -->
         <table class="utel-grid-table">
@@ -160,26 +252,38 @@
                     <td class="utel-num utel-bold">{{ number_format($totalContractValue, 0, ',', '.') }}</td>
                 </tr>
 
-                <!-- Real Invoices Rows -->
-                @forelse($printInvoices as $idx => $inv)
-                    @php
-                        $clientName = $inv->kontrakSewa?->pelanggan?->nama_perusahaan
-                            ?? $inv->rentalRequest?->pelanggan?->nama_perusahaan
-                            ?? 'Mitra Perusahaan';
-                        $invDate = $inv->tgl_jatuh_tempo
-                            ? $inv->tgl_jatuh_tempo->translatedFormat('d F Y')
-                            : ($inv->created_at ? $inv->created_at->translatedFormat('d F Y') : '-');
-                    @endphp
-                    <tr>
-                        <td class="utel-center">{{ $idx + 1 }}</td>
-                        <td>{{ $inv->periode_tagihan ?: ($inv->tipe ?: 'Tagihan Sewa') }}</td>
-                        <td class="utel-center">{{ $invDate }}</td>
-                        <td style="font-family: monospace; font-size: 7.8pt;">{{ $inv->nomor_invoice }}</td>
-                        <td>
-                            <span>{{ $clientName }}</span>
-                            <span class="utel-muted"> &bull; [{{ strtoupper($inv->status_bayar) }}]</span>
+                <!-- Real Invoices Rows (Dikelompokkan per Klien dengan Subtotal Pemasukan Terpisah) -->
+                @php $pdfRowNo = 1; @endphp
+                @forelse($incomeSummary['clients'] ?? [] as $cGroup)
+                    @foreach($cGroup['invoices'] as $inv)
+                        @php
+                            $invDate = $inv->tgl_bayar
+                                ? $inv->tgl_bayar->translatedFormat('d F Y')
+                                : ($inv->tgl_jatuh_tempo
+                                    ? $inv->tgl_jatuh_tempo->translatedFormat('d F Y')
+                                    : ($inv->created_at ? $inv->created_at->translatedFormat('d F Y') : '-'));
+                            $taxBadges = [];
+                            if ((float) ($inv->ppn_persen ?? 0) > 0) $taxBadges[] = '+PPN 11%';
+                            if ((float) ($inv->pph23_persen ?? 0) > 0) $taxBadges[] = '-PPh23 2%';
+                            $taxText = !empty($taxBadges) ? ' (' . implode(', ', $taxBadges) . ')' : '';
+                        @endphp
+                        <tr>
+                            <td class="utel-center">{{ $pdfRowNo++ }}</td>
+                            <td>{{ $inv->periode_tagihan ?: ($inv->tipe ?: 'Tagihan Sewa') }}</td>
+                            <td class="utel-center">{{ $invDate }}</td>
+                            <td style="font-family: monospace; font-size: 7.8pt;">{{ $inv->nomor_invoice }}</td>
+                            <td>
+                                <span>{{ $cGroup['nama_perusahaan'] }}</span>
+                                <span class="utel-muted"> &bull; [{{ strtoupper($inv->status_bayar) }}]{{ $taxText }}</span>
+                            </td>
+                            <td class="utel-num">{{ number_format((float) $inv->total_tagihan, 0, ',', '.') }}</td>
+                        </tr>
+                    @endforeach
+                    <tr style="background: #f8fafc;">
+                        <td colspan="5" class="utel-bold" style="font-size: 8pt;">
+                            Subtotal Pemasukan — {{ $cGroup['nama_perusahaan'] }} ({{ $cGroup['jumlah_lunas'] }} Lunas / {{ $cGroup['jumlah_invoice'] }} Invoice)
                         </td>
-                        <td class="utel-num">{{ number_format((float) $inv->total_tagihan, 0, ',', '.') }}</td>
+                        <td class="utel-num utel-bold">{{ number_format((float) $cGroup['total_pemasukan'], 0, ',', '.') }}</td>
                     </tr>
                 @empty
                     <tr>

@@ -15,8 +15,10 @@ use App\Models\PembayaranDetail;
 use App\Models\PembayaranInvoice;
 use App\Models\RentalRequest;
 use App\Services\ProyekDocumentService;
+use App\Services\SchemaCompatibilityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ProyekInvoiceController extends Controller
 {
@@ -48,6 +50,8 @@ class ProyekInvoiceController extends Controller
                 ->with('error', "Data invoice duplikat terdeteksi! Tagihan {$validated['tipe']} untuk periode \"{$cleanPeriode}\" sudah terdaftar ({$dupInv->nomor_invoice}).");
         }
 
+        SchemaCompatibilityService::ensureInvoiceTaxColumns();
+
         DB::beginTransaction();
         try {
             $nomorInvoice = PembayaranInvoice::generateNomorInvoice();
@@ -59,23 +63,48 @@ class ProyekInvoiceController extends Controller
                 $proyek->save();
             }
 
-            PembayaranInvoice::create([
+            $jenisPajak = (string) ($validated['jenis_pajak'] ?? 'none');
+            $dppBase = isset($validated['nominal_dasar']) && (float) $validated['nominal_dasar'] > 0
+                ? (float) $validated['nominal_dasar']
+                : (float) ($validated['total_tagihan'] ?? 0);
+            $tax = PembayaranInvoice::calculateTaxPayload($dppBase, $jenisPajak);
+
+            $payload = [
                 'id_kontrak'      => $idKontrak,
                 'id_request'      => $proyek->id_request,
                 'nomor_invoice'   => $nomorInvoice,
                 'tipe'            => $validated['tipe'],
                 'periode_tagihan' => $validated['periode_tagihan'],
                 'tgl_jatuh_tempo' => $validated['tgl_jatuh_tempo'],
-                'total_tagihan'   => $validated['total_tagihan'],
+                'nominal_dasar'   => $tax['nominal_dasar'],
+                'total_tagihan'   => $tax['total_tagihan'],
                 'status_bayar'    => 'Draft',
                 'catatan'         => $validated['catatan'] ?? null,
-            ]);
+            ];
+            if (Schema::hasColumn('pembayaran_invoice', 'jenis_pajak')) {
+                $payload['jenis_pajak']   = $tax['jenis_pajak'];
+                $payload['ppn_persen']    = $tax['ppn_persen'];
+                $payload['ppn_nominal']   = $tax['ppn_nominal'];
+                $payload['pph23_persen']  = $tax['pph23_persen'];
+                $payload['pph23_nominal'] = $tax['pph23_nominal'];
+            }
+
+            PembayaranInvoice::create($payload);
+
+            $taxSummary = [];
+            if ($tax['ppn_nominal'] > 0) {
+                $taxSummary[] = '+PPN 11% Rp ' . number_format($tax['ppn_nominal'], 0, ',', '.');
+            }
+            if ($tax['pph23_nominal'] > 0) {
+                $taxSummary[] = '-PPh 23 2% Rp ' . number_format($tax['pph23_nominal'], 0, ',', '.');
+            }
+            $taxNote = !empty($taxSummary) ? ' [' . implode(', ', $taxSummary) . ']' : '';
 
             ActivityLog::catat(
                 $proyek->id_request,
                 $proyek->id_kontrak,
                 'Pembuatan Draft Invoice',
-                "Draft tagihan {$nomorInvoice} ({$validated['tipe']} - {$validated['periode_tagihan']}) senilai Rp " . number_format($validated['total_tagihan'], 0, ',', '.') . " berhasil dibuat."
+                "Draft tagihan {$nomorInvoice} ({$validated['tipe']} - {$validated['periode_tagihan']}) DPP Rp " . number_format($tax['nominal_dasar'], 0, ',', '.') . "{$taxNote} -> Total Rp " . number_format($tax['total_tagihan'], 0, ',', '.') . " berhasil dibuat."
             );
 
             DB::commit();
@@ -156,6 +185,8 @@ class ProyekInvoiceController extends Controller
                 ->with('error', "Pencatatan pembayaran ganda dicegah! Pembayaran identik untuk invoice {$invoice->nomor_invoice} baru saja dicatat.");
         }
 
+        SchemaCompatibilityService::ensureInvoiceTaxColumns();
+
         DB::beginTransaction();
         try {
             $pathTransfer = null;
@@ -174,23 +205,31 @@ class ProyekInvoiceController extends Controller
                 $pathTransfer = $doc->path_file;
             }
 
-            $pathMutasi = null;
-            if ($request->hasFile('file_bukti_mutasi')) {
-                $doc = $this->documentService->storePrivateDocument(
-                    $request->file('file_bukti_mutasi'),
-                    'proyek/pembayaran',
-                    [
-                        'id_request'    => $proyek->id_request,
-                        'id_kontrak'    => $proyek->id_kontrak,
-                        'id_pembayaran' => $invoice->id_pembayaran,
-                        'jenis_dokumen' => 'Bukti Mutasi',
-                        'keterangan'    => 'Bukti Mutasi Rekening Koran Bank',
-                    ]
-                );
-                $pathMutasi = $doc->path_file;
+            // Potongan PPh 23 (2%) saat pembayaran apabila dipilih dan belum terpotong di faktur
+            $pph23Potongan = 0.0;
+            $applyPph23OnPay = $request->boolean('potong_pph23');
+            if ($applyPph23OnPay) {
+                $dppInv = $invoice->dpp_amount;
+                if ((float) ($invoice->pph23_persen ?? 0) <= 0 && Schema::hasColumn('pembayaran_invoice', 'pph23_persen')) {
+                    $newMode = ((float) ($invoice->ppn_persen ?? 0) > 0) ? 'ppn_11_pph23_2' : 'pph23_2';
+                    $recalc = PembayaranInvoice::calculateTaxPayload($dppInv, $newMode);
+                    $invoice->nominal_dasar = $recalc['nominal_dasar'];
+                    $invoice->jenis_pajak   = $recalc['jenis_pajak'];
+                    $invoice->ppn_persen    = $recalc['ppn_persen'];
+                    $invoice->ppn_nominal   = $recalc['ppn_nominal'];
+                    $invoice->pph23_persen  = $recalc['pph23_persen'];
+                    $invoice->pph23_nominal = $recalc['pph23_nominal'];
+                    $invoice->total_tagihan = $recalc['total_tagihan'];
+                    $invoice->save();
+                    $pph23Potongan = $recalc['pph23_nominal'];
+                } else {
+                    $pph23Potongan = (float) ($invoice->pph23_nominal ?? 0);
+                }
+            } elseif ((float) ($invoice->pph23_nominal ?? 0) > 0) {
+                $pph23Potongan = (float) $invoice->pph23_nominal;
             }
 
-            PembayaranDetail::create([
+            $detailPayload = [
                 'id_pembayaran'        => $invoice->id_pembayaran,
                 'tanggal_bayar'        => $validated['tanggal_bayar'],
                 'nominal_diterima'     => $validated['nominal_diterima'],
@@ -199,12 +238,16 @@ class ProyekInvoiceController extends Controller
                 'referensi_transfer'   => $validated['referensi_transfer'] ?? null,
                 'catatan_admin'        => $validated['catatan_admin'] ?? null,
                 'file_bukti_transfer'  => $pathTransfer,
-                'file_bukti_mutasi'    => $pathMutasi,
                 'status_verifikasi'    => 'Terverifikasi',
                 'catatan_verifikasi'   => 'Diverifikasi oleh Admin ' . auth()->user()->displayName,
                 'id_admin_verifikator' => auth()->id(),
                 'tanggal_verifikasi'   => now(),
-            ]);
+            ];
+            if (Schema::hasColumn('pembayaran_detail', 'pph23_potongan_nominal')) {
+                $detailPayload['pph23_potongan_nominal'] = $pph23Potongan;
+            }
+
+            PembayaranDetail::create($detailPayload);
 
             $totalTerbayar = $invoice->detailPembayaran()
                 ->where('status_verifikasi', 'Terverifikasi')
@@ -395,26 +438,49 @@ class ProyekInvoiceController extends Controller
             }
         }
 
+        SchemaCompatibilityService::ensureInvoiceTaxColumns();
+
         DB::beginTransaction();
         try {
             $nominalLama = $invoice->total_tagihan;
             $statusLama  = $invoice->status_bayar;
 
-            $invoice->update([
+            $jenisPajak = $validated['jenis_pajak'] ?? ($invoice->jenis_pajak ?: 'none');
+            $dppBase = array_key_exists('nominal_dasar', $validated) && $validated['nominal_dasar'] !== null
+                ? (float) $validated['nominal_dasar']
+                : (float) ($validated['total_tagihan'] ?? $invoice->dpp_amount);
+
+            $tax = PembayaranInvoice::calculateTaxPayload($dppBase, (string) $jenisPajak);
+
+            $updatePayload = [
                 'tipe'            => $validated['tipe'],
                 'periode_tagihan' => $validated['periode_tagihan'],
                 'tgl_jatuh_tempo' => $validated['tgl_jatuh_tempo'],
-                'total_tagihan'   => $validated['total_tagihan'],
+                'nominal_dasar'   => $tax['nominal_dasar'],
+                'total_tagihan'   => $tax['total_tagihan'],
                 'status_bayar'    => $validated['status_bayar'],
                 'catatan'         => $validated['catatan'] ?? null,
                 'tgl_bayar'       => ($validated['status_bayar'] === 'Lunas' && !$invoice->tgl_bayar) ? now() : $invoice->tgl_bayar,
-            ]);
+            ];
+            if (Schema::hasColumn('pembayaran_invoice', 'jenis_pajak')) {
+                $updatePayload['jenis_pajak']   = $tax['jenis_pajak'];
+                $updatePayload['ppn_persen']    = $tax['ppn_persen'];
+                $updatePayload['ppn_nominal']   = $tax['ppn_nominal'];
+                $updatePayload['pph23_persen']  = $tax['pph23_persen'];
+                $updatePayload['pph23_nominal'] = $tax['pph23_nominal'];
+            }
+
+            $invoice->update($updatePayload);
+
+            $taxLog = ($tax['ppn_persen'] > 0 || $tax['pph23_persen'] > 0)
+                ? " [Pajak: {$invoice->tax_label}]"
+                : '';
 
             ActivityLog::catat(
                 $invoice->id_request,
                 $invoice->id_kontrak,
                 'Pembaruan Tagihan Invoice',
-                "Tagihan {$invoice->nomor_invoice} diperbarui oleh Admin (Nominal: Rp " . number_format($nominalLama, 0, ',', '.') . ' -> Rp ' . number_format($validated['total_tagihan'], 0, ',', '.') . ", Status: {$statusLama} -> {$validated['status_bayar']})."
+                "Tagihan {$invoice->nomor_invoice} diperbarui oleh Admin (Nominal: Rp " . number_format($nominalLama, 0, ',', '.') . ' -> Rp ' . number_format($tax['total_tagihan'], 0, ',', '.') . "{$taxLog}, Status: {$statusLama} -> {$validated['status_bayar']})."
             );
 
             DB::commit();

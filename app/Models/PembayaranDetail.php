@@ -16,6 +16,7 @@ class PembayaranDetail extends Model
         'id_pembayaran',
         'tanggal_bayar',
         'nominal_diterima',
+        'pph23_potongan_nominal',
         'nama_pengirim',
         'bank_pengirim',
         'referensi_transfer',
@@ -29,9 +30,10 @@ class PembayaranDetail extends Model
     ];
 
     protected $casts = [
-        'tanggal_bayar'      => 'date',
-        'nominal_diterima'   => 'float',
-        'tanggal_verifikasi' => 'datetime',
+        'tanggal_bayar'          => 'date',
+        'nominal_diterima'       => 'float',
+        'pph23_potongan_nominal' => 'float',
+        'tanggal_verifikasi'     => 'datetime',
     ];
 
     public function pembayaran()

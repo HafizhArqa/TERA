@@ -1338,11 +1338,12 @@
                             <div class="row g-3">
                                 <div class="col-md-3">
                                     <label class="form-label">Tipe <span class="text-danger">*</span></label>
-                                    <select name="tipe" class="form-select form-select-sm" required>
-                                        <option value="Bulanan">Bulanan</option>
-                                        <option value="Pelunasan">Pelunasan</option>
+                                    <select name="tipe" id="draftInvTipe" class="form-select form-select-sm" onchange="autoPresetDraftTax()" required>
+                                        <option value="Bulanan">Bulanan (Sewa Barang)</option>
+                                        <option value="Pelunasan">Pelunasan (Jual / Sewa)</option>
                                         <option value="Termin">Termin</option>
-                                        <option value="OTC">OTC</option>
+                                        <option value="OTC">OTC (Jasa Instalasi)</option>
+                                        <option value="Ganti Rugi">Ganti Rugi (Rusak/Hilang)</option>
                                     </select>
                                 </div>
                                 <div class="col-md-3">
@@ -1354,8 +1355,25 @@
                                     <input type="date" name="tgl_jatuh_tempo" class="form-control form-control-sm" value="{{ date('Y-m-d', strtotime('+14 days')) }}" required>
                                 </div>
                                 <div class="col-md-3">
-                                    <label class="form-label">Nominal (Rp) <span class="text-danger">*</span></label>
-                                    <input type="number" step="0.01" name="total_tagihan" class="form-control form-control-sm fw-semibold" placeholder="0" required>
+                                    <label class="form-label">Nominal Dasar / DPP (Rp) <span class="text-danger">*</span></label>
+                                    <input type="number" step="0.01" name="nominal_dasar" id="draftInvDpp" class="form-control form-control-sm fw-semibold" placeholder="0" oninput="previewDraftInvoiceTax()" required>
+                                    <input type="hidden" name="total_tagihan" id="draftInvTotalHidden" value="0">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Skema Pajak (Pilih Otomatis — Tanpa Input Manual)</label>
+                                    <select name="jenis_pajak" id="draftInvJenisPajak" class="form-select form-select-sm" onchange="previewDraftInvoiceTax()">
+                                        <option value="none">Tanpa Pajak (0%)</option>
+                                        <option value="ppn_11" selected>PPN 11% (Penjualan &amp; Sewa Barang)</option>
+                                        <option value="pph23_2">Potongan PPh 23 2% (Jasa Instalasi / Jasa Barang)</option>
+                                        <option value="ppn_11_pph23_2">PPN 11% + Potongan PPh 23 2% (Sewa &amp; Jasa Lengkap)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Ringkasan Tagihan Setelah Pajak</label>
+                                    <div class="p-2 rounded-3 bg-light border d-flex flex-wrap justify-content-between align-items-center gap-2 small" style="font-size: 0.76rem;">
+                                        <span id="draftTaxBreakdownText" class="text-secondary">PPN +Rp 0 &bull; PPh23 -Rp 0</span>
+                                        <strong class="text-primary" id="draftTaxTotalText">Total: Rp 0</strong>
+                                    </div>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Catatan</label>
@@ -1425,7 +1443,19 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="text-end fw-bold text-dark text-nowrap">Rp {{ number_format($inv->total_tagihan, 0, ',', '.') }}</td>
+                                    <td class="text-end text-nowrap">
+                                        <div class="fw-bold text-dark">Rp {{ number_format($inv->total_tagihan, 0, ',', '.') }}</div>
+                                        @if((float) ($inv->ppn_persen ?? 0) > 0 || (float) ($inv->pph23_persen ?? 0) > 0)
+                                            <div class="d-flex justify-content-end gap-1 flex-wrap mt-0.5">
+                                                @if((float) ($inv->ppn_persen ?? 0) > 0)
+                                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size: 0.65rem;">+PPN 11%</span>
+                                                @endif
+                                                @if((float) ($inv->pph23_persen ?? 0) > 0)
+                                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size: 0.65rem;">-PPh23 2%</span>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </td>
                                     <td class="text-end fw-semibold text-success text-nowrap">Rp {{ number_format($inv->total_terbayar, 0, ',', '.') }}</td>
                                     <td class="text-end fw-bold text-danger text-nowrap">Rp {{ number_format($inv->sisa_tagihan, 0, ',', '.') }}</td>
                                     <td><span class="badge {{ $inv->status_badge }} rounded-pill">{{ $inv->status_bayar }}</span></td>
@@ -1507,14 +1537,29 @@
                                 @csrf
                                 <div class="mb-3">
                                     <label class="form-label">Pilih Invoice <span class="text-danger">*</span></label>
-                                    <select name="id_pembayaran" id="pembayaranSelectInvoice" class="form-select form-select-sm" required>
+                                    <select name="id_pembayaran" id="pembayaranSelectInvoice" class="form-select form-select-sm" onchange="syncAdminPaymentTaxHint()" required>
                                         <option value="">-- Pilih Faktur Tagihan --</option>
                                         @foreach($invoices as $inv)
-                                            <option value="{{ $inv->id_pembayaran }}">
+                                            <option value="{{ $inv->id_pembayaran }}"
+                                                    data-sisa="{{ (float) $inv->sisa_tagihan }}"
+                                                    data-dpp="{{ (float) $inv->dpp_amount }}"
+                                                    data-has-pph23="{{ (float) ($inv->pph23_persen ?? 0) > 0 ? '1' : '0' }}">
                                                 {{ $inv->nomor_invoice }} ({{ $inv->periode_tagihan }}) - Sisa: Rp {{ number_format($inv->sisa_tagihan, 0, ',', '.') }}
                                             </option>
                                         @endforeach
                                     </select>
+                                </div>
+
+                                <div class="mb-3 p-2.5 rounded-3 bg-light border">
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="checkbox" name="potong_pph23" value="1" id="adminPayPotongPph23" onchange="syncAdminPaymentTaxHint()">
+                                        <label class="form-check-label small fw-semibold text-dark" for="adminPayPotongPph23">
+                                            Potong Pajak PPh 23 (2% dari DPP) saat pembayaran
+                                        </label>
+                                    </div>
+                                    <div id="adminPayTaxHint" class="text-body-secondary mt-1" style="font-size: 0.72rem;">
+                                        Centang bila klien memotong PPh 23 sebesar 2% saat transfer.
+                                    </div>
                                 </div>
 
                                 <div class="row g-2 mb-3">
@@ -1544,15 +1589,9 @@
                                     <input type="text" name="referensi_transfer" class="form-control form-control-sm font-monospace" placeholder="TRF-YYYYMMDD-XXXX">
                                 </div>
 
-                                <div class="row g-2 mb-3">
-                                    <div class="col-6">
-                                        <label class="form-label">Bukti Transfer</label>
-                                        <input type="file" name="file_bukti_transfer" class="form-control form-control-sm">
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label">Mutasi Bank</label>
-                                        <input type="file" name="file_bukti_mutasi" class="form-control form-control-sm">
-                                    </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Bukti Transfer <span class="text-muted fw-normal">(JPG, PNG, PDF — Maks. 2 MB)</span></label>
+                                    <input type="file" name="file_bukti_transfer" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.pdf" data-max-mb="2">
                                 </div>
 
                                 <div class="mb-3">
@@ -1616,12 +1655,11 @@
                                                         <small class="text-body-secondary">{{ $det->bank_pengirim }}</small>
                                                     </td>
                                                     <td>
-                                                        <div class="d-flex gap-1">
+                                                        <div class="d-flex gap-1 align-items-center">
                                                             @if($det->file_bukti_transfer)
-                                                                <a href="{{ $det->file_bukti_transfer_url }}" target="_blank" class="badge bg-primary text-decoration-none" title="Bukti Transfer"><i class="bi bi-image"></i></a>
-                                                            @endif
-                                                            @if($det->file_bukti_mutasi)
-                                                                <a href="{{ $det->file_bukti_mutasi_url }}" target="_blank" class="badge bg-secondary text-decoration-none" title="Mutasi Bank"><i class="bi bi-file-text"></i></a>
+                                                                <a href="{{ $det->file_bukti_transfer_url }}" target="_blank" class="badge bg-primary text-decoration-none" title="Bukti Transfer"><i class="bi bi-image me-1"></i>Bukti</a>
+                                                            @else
+                                                                <span class="text-muted small">—</span>
                                                             @endif
                                                         </div>
                                                     </td>
@@ -1692,7 +1730,6 @@
                                                     <option value="Bukti Kirim Invoice">Bukti Kirim Invoice</option>
                                                     <option value="Bukti Terima Invoice">Bukti Terima Invoice</option>
                                                     <option value="Bukti Transfer">Bukti Transfer Pembayaran</option>
-                                                    <option value="Bukti Mutasi">Mutasi Bank</option>
                                                     <option value="Pembongkaran">Berita Acara Pembongkaran</option>
                                                     <option value="Lainnya">Dokumen Lainnya</option>
                                                 </select>
@@ -1810,30 +1847,88 @@
                                 </p>
                             @endif
 
+                            @php
+                                $totalUnitBongkar = max(1, (int) ($proyek->items->sum('jumlah') ?: ($proyek->kontrak?->unit_terpasang ?: 1)));
+                                $hargaRefBongkar = $proyek->items->map(function ($it) {
+                                    if ($it->unit && (float) ($it->unit->harga_jual ?? 0) > 0) return (float) $it->unit->harga_jual;
+                                    return max(0, (float) ($it->harga_per_bulan ?? 0) * 12);
+                                })->filter(fn ($v) => $v > 0)->avg() ?: 3500000;
+                            @endphp
+                            @if($proyek->kontrak && (float) ($proyek->kontrak->total_denda_kerusakan ?? 0) > 0)
+                                <div class="alert alert-warning small rounded-3 mb-3">
+                                    <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Tercatat Kondisi Kontrak: {{ $proyek->kontrak->kondisi_pengembalian }}</div>
+                                    <div>Unit Rusak: <strong>{{ $proyek->kontrak->jumlah_unit_rusak }}</strong> (Rp {{ number_format((float) $proyek->kontrak->biaya_ganti_rugi_rusak, 0, ',', '.') }}) &bull; Unit Hilang: <strong>{{ $proyek->kontrak->jumlah_unit_hilang }}</strong> (Rp {{ number_format((float) $proyek->kontrak->biaya_ganti_rugi_hilang, 0, ',', '.') }})</div>
+                                    <div class="fw-bold text-danger mt-1">Total Ganti Rugi: Rp {{ number_format((float) $proyek->kontrak->total_denda_kerusakan, 0, ',', '.') }}</div>
+                                </div>
+                            @endif
+
                             <form action="{{ route('admin.proyek.bongkar', $proyek->id_request) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 <div class="mb-3">
-                                    <label class="form-label">Tanggal Pembongkaran <span class="text-danger">*</span></label>
+                                    <label class="form-label">Tanggal Pembongkaran / Evaluasi Kondisi <span class="text-danger">*</span></label>
                                     <input type="date" name="tanggal_bongkar" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label">Kondisi Perangkat Saat Kembali <span class="text-danger">*</span></label>
-                                    <select name="kondisi_perangkat" class="form-select form-select-sm" required>
-                                        <option value="Normal & Lengkap">Normal &amp; Komponen Lengkap</option>
-                                        <option value="Perlu Perawatan / Kalibrasi">Perlu Perawatan / Kalibrasi</option>
-                                        <option value="Ada Kerusakan Fisik">Ada Kerusakan Fisik</option>
+                                    <label class="form-label">Kondisi Perangkat Kontrak <span class="text-danger">*</span></label>
+                                    <select name="kondisi_perangkat" id="bongkarKondisiSelect" class="form-select form-select-sm" onchange="updateBongkarCalc({{ $totalUnitBongkar }})" required>
+                                        <option value="Normal & Lengkap">Normal &amp; Komponen Lengkap (Denda 0%)</option>
+                                        <option value="Rusak Ringan">Rusak Ringan / Perlu Perawatan (25% nilai unit)</option>
+                                        <option value="Rusak Berat">Rusak Berat (50% nilai unit)</option>
+                                        <option value="Hilang">Unit Hilang (100% nilai penggantian unit)</option>
+                                        <option value="Sebagian Rusak / Hilang">Sebagian Rusak &amp; Hilang (Gabungan)</option>
                                     </select>
                                 </div>
+
+                                <div id="bongkarDamageCalcBox" class="p-3 rounded-3 bg-light border mb-3 d-none">
+                                    <div class="fw-bold text-dark small mb-2">
+                                        <i class="bi bi-calculator me-1 text-danger"></i>Perhitungan Ganti Rugi Kondisi Kontrak (Total {{ $totalUnitBongkar }} Unit)
+                                    </div>
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-6">
+                                            <label class="form-label small mb-1">Jumlah Unit Rusak</label>
+                                            <input type="number" name="jumlah_unit_rusak" id="bongkarUnitRusak" class="form-control form-control-sm" min="0" max="{{ $totalUnitBongkar }}" value="0" oninput="recalcBongkarPenalty()">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small mb-1">Jumlah Unit Hilang</label>
+                                            <input type="number" name="jumlah_unit_hilang" id="bongkarUnitHilang" class="form-control form-control-sm" min="0" max="{{ $totalUnitBongkar }}" value="0" oninput="recalcBongkarPenalty()">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small mb-1">Nilai Penggantian / Unit (Rp)</label>
+                                            <input type="number" name="harga_penggantian_unit" id="bongkarHargaUnit" class="form-control form-control-sm fw-semibold" min="0" value="{{ round($hargaRefBongkar) }}" oninput="recalcBongkarPenalty()">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small mb-1">Tarif Kerusakan (%)</label>
+                                            <select name="persen_denda_rusak" id="bongkarPersenRusak" class="form-select form-select-sm" onchange="recalcBongkarPenalty()">
+                                                <option value="25">25% (Rusak Ringan)</option>
+                                                <option value="50">50% (Rusak Berat)</option>
+                                                <option value="75">75% (Kerusakan Parah)</option>
+                                                <option value="100">100% (Ganti Baru)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="border-top pt-2 mt-2 small" style="font-size: 0.76rem;">
+                                        <div class="d-flex justify-content-between"><span>Ganti Rugi Unit Rusak:</span><strong id="prevBiayaRusak">Rp 0</strong></div>
+                                        <div class="d-flex justify-content-between"><span>Ganti Rugi Unit Hilang (100%):</span><strong id="prevBiayaHilang">Rp 0</strong></div>
+                                        <div class="d-flex justify-content-between pt-1 mt-1 border-top fw-bold text-danger"><span>Total Tagihan Ganti Rugi:</span><strong id="prevTotalDendaKontrak">Rp 0</strong></div>
+                                    </div>
+                                    <div class="form-check mt-2 mb-0">
+                                        <input class="form-check-input" type="checkbox" name="terbitkan_invoice_denda" value="1" id="chkTerbitkanInvDenda" checked>
+                                        <label class="form-check-label small fw-semibold text-dark" for="chkTerbitkanInvDenda">
+                                            Otomatis terbitkan Invoice Ganti Rugi ke Admin &amp; Portal Klien
+                                        </label>
+                                    </div>
+                                </div>
+
                                 <div class="mb-3">
-                                    <label class="form-label">Berita Acara Pembongkaran (BAP)</label>
-                                    <input type="file" name="file_ba_bongkar" class="form-control form-control-sm">
+                                    <label class="form-label">Berita Acara Pembongkaran / Kehilangan (BAP) <span class="text-muted fw-normal">(Maks. 2 MB)</span></label>
+                                    <input type="file" name="file_ba_bongkar" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" data-max-mb="2">
                                 </div>
                                 <div class="mb-4">
-                                    <label class="form-label">Catatan Pembongkaran</label>
-                                    <textarea name="catatan_bongkar" rows="2" class="form-control form-control-sm"></textarea>
+                                    <label class="form-label">Catatan Kondisi / Pembongkaran</label>
+                                    <textarea name="catatan_bongkar" rows="2" class="form-control form-control-sm" placeholder="Jelaskan kronologi kerusakan/kehilangan atau kondisi perangkat..."></textarea>
                                 </div>
-                                <button type="submit" class="btn btn-danger rounded-3 py-2 fw-semibold shadow-sm w-100" onclick="return confirm('Selesaikan sewa dan kembalikan seluruh unit ke status Tersedia?');">
-                                    <i class="bi bi-box-arrow-in-left me-1"></i>Selesaikan Sewa &amp; Kembalikan Unit
+                                <button type="submit" class="btn btn-danger rounded-3 py-2 fw-semibold shadow-sm w-100" onclick="return confirm('Simpan kondisi kontrak, selesaikan sewa, dan perbarui stok/ganti rugi?');">
+                                    <i class="bi bi-box-arrow-in-left me-1"></i>Selesaikan Sewa &amp; Simpan Kondisi Kontrak
                                 </button>
                             </form>
                         </div>
@@ -2203,6 +2298,7 @@
                                 <option value="Pelunasan">Pelunasan</option>
                                 <option value="Termin">Termin</option>
                                 <option value="OTC">OTC</option>
+                                <option value="Ganti Rugi">Ganti Rugi</option>
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -2226,8 +2322,23 @@
                             <input type="date" name="tgl_jatuh_tempo" id="editInvJatuhTempo" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Nominal (Rp) <span class="text-danger">*</span></label>
-                            <input type="number" step="0.01" name="total_tagihan" id="editInvNominal" class="form-control form-control-sm fw-bold" required>
+                            <label class="form-label">Nominal Dasar / DPP (Rp) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" name="nominal_dasar" id="editInvDpp" class="form-control form-control-sm fw-bold" oninput="previewEditInvoiceTax()" required>
+                            <input type="hidden" name="total_tagihan" id="editInvNominal" value="0">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Skema Pajak (Pilih Otomatis — Tersinkron ke Klien)</label>
+                        <select name="jenis_pajak" id="editInvJenisPajak" class="form-select form-select-sm" onchange="previewEditInvoiceTax()">
+                            <option value="none">Tanpa Pajak (0%)</option>
+                            <option value="ppn_11">PPN 11% (Penjualan &amp; Sewa Barang)</option>
+                            <option value="pph23_2">Potongan PPh 23 2% (Jasa Instalasi / Jasa Barang)</option>
+                            <option value="ppn_11_pph23_2">PPN 11% + Potongan PPh 23 2% (Sewa &amp; Jasa Lengkap)</option>
+                        </select>
+                        <div class="p-2 mt-2 rounded-3 bg-light border small" style="font-size: 0.76rem;">
+                            <div class="d-flex justify-content-between"><span>+ PPN 11%:</span><strong id="editInvPpnPrev">Rp 0</strong></div>
+                            <div class="d-flex justify-content-between text-danger"><span>&minus; Potongan PPh 23 (2%):</span><strong id="editInvPphPrev">-Rp 0</strong></div>
+                            <div class="d-flex justify-content-between pt-1 mt-1 border-top fw-bold text-primary"><span>Total Tagihan Neto:</span><strong id="editInvTotalPrev">Rp 0</strong></div>
                         </div>
                     </div>
                     <div>
@@ -2275,6 +2386,86 @@
 <script>
 const tglSelesaiKontrakGlobal = "{{ $proyek->kontrak && $proyek->kontrak->tgl_selesai ? $proyek->kontrak->tgl_selesai->format('Y-m-d') : date('Y-m-d', strtotime('+12 months')) }}";
 
+function calcTeraTax(dpp, mode) {
+    const base = Math.max(0, parseFloat(dpp) || 0);
+    const ppnPct = (mode === 'ppn_11' || mode === 'ppn_11_pph23_2') ? 11 : 0;
+    const pphPct = (mode === 'pph23_2' || mode === 'ppn_11_pph23_2') ? 2 : 0;
+    const ppn = Math.round(base * ppnPct / 100);
+    const pph = Math.round(base * pphPct / 100);
+    const total = Math.max(0, base + ppn - pph);
+    return { base, ppn, pph, total };
+}
+
+function autoPresetDraftTax() {
+    const tipe = document.getElementById('draftInvTipe')?.value;
+    const sel = document.getElementById('draftInvJenisPajak');
+    if (!sel) return;
+    if (tipe === 'OTC') {
+        sel.value = 'pph23_2';
+    } else if (tipe === 'Bulanan' || tipe === 'Pelunasan') {
+        sel.value = 'ppn_11';
+    } else if (tipe === 'Ganti Rugi') {
+        sel.value = 'none';
+    }
+    previewDraftInvoiceTax();
+}
+
+function previewDraftInvoiceTax() {
+    const dpp = document.getElementById('draftInvDpp')?.value || 0;
+    const mode = document.getElementById('draftInvJenisPajak')?.value || 'none';
+    const res = calcTeraTax(dpp, mode);
+    const hidden = document.getElementById('draftInvTotalHidden');
+    if (hidden) hidden.value = res.total;
+    const bEl = document.getElementById('draftTaxBreakdownText');
+    const tEl = document.getElementById('draftTaxTotalText');
+    if (bEl) bEl.textContent = `PPN +Rp ${res.ppn.toLocaleString('id-ID')} • PPh23 -Rp ${res.pph.toLocaleString('id-ID')}`;
+    if (tEl) tEl.textContent = `Total: Rp ${res.total.toLocaleString('id-ID')}`;
+}
+
+function previewEditInvoiceTax() {
+    const dpp = document.getElementById('editInvDpp')?.value || 0;
+    const mode = document.getElementById('editInvJenisPajak')?.value || 'none';
+    const res = calcTeraTax(dpp, mode);
+    const hidden = document.getElementById('editInvNominal');
+    if (hidden) hidden.value = res.total;
+    const ppnEl = document.getElementById('editInvPpnPrev');
+    const pphEl = document.getElementById('editInvPphPrev');
+    const totEl = document.getElementById('editInvTotalPrev');
+    if (ppnEl) ppnEl.textContent = 'Rp ' + res.ppn.toLocaleString('id-ID');
+    if (pphEl) pphEl.textContent = '-Rp ' + res.pph.toLocaleString('id-ID');
+    if (totEl) totEl.textContent = 'Rp ' + res.total.toLocaleString('id-ID');
+}
+
+function syncAdminPaymentTaxHint() {
+    const sel = document.getElementById('pembayaranSelectInvoice');
+    const chk = document.getElementById('adminPayPotongPph23');
+    const hint = document.getElementById('adminPayTaxHint');
+    const nomInput = document.getElementById('inputNominalBayar');
+    if (!sel || !chk || !hint) return;
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) return;
+    const sisa = parseFloat(opt.dataset.sisa || '0') || 0;
+    const dpp = parseFloat(opt.dataset.dpp || '0') || sisa;
+    const hasPph = opt.dataset.hasPph23 === '1';
+    if (hasPph) {
+        chk.checked = true;
+        chk.disabled = true;
+        hint.textContent = 'Invoice ini sudah menerapkan potongan PPh 23 (2%) pada total tagihannya.';
+        if (nomInput) nomInput.value = Math.round(sisa);
+    } else {
+        chk.disabled = false;
+        const pph2 = Math.round(dpp * 0.02);
+        if (chk.checked) {
+            const net = Math.max(0, Math.round(sisa - pph2));
+            hint.textContent = `Potongan PPh 23 (2% dari DPP): -Rp ${pph2.toLocaleString('id-ID')} -> Nominal transfer neto: Rp ${net.toLocaleString('id-ID')}`;
+            if (nomInput) nomInput.value = net;
+        } else {
+            hint.textContent = 'Centang bila klien memotong PPh 23 sebesar 2% saat transfer.';
+            if (nomInput) nomInput.value = Math.round(sisa);
+        }
+    }
+}
+
 function bukaModalBayar(idInvoice, nomorInvoice, sisaTagihan) {
     const tabTrigger = document.querySelector('#pembayaran-tab');
     if (tabTrigger) new bootstrap.Tab(tabTrigger).show();
@@ -2282,6 +2473,7 @@ function bukaModalBayar(idInvoice, nomorInvoice, sisaTagihan) {
     if (select) select.value = idInvoice;
     const inputNominal = document.getElementById('inputNominalBayar');
     if (inputNominal && sisaTagihan > 0) inputNominal.value = sisaTagihan;
+    syncAdminPaymentTaxHint();
 }
 
 function openEditInvoiceModal(inv) {
@@ -2290,10 +2482,62 @@ function openEditInvoiceModal(inv) {
     document.getElementById('editInvTipe').value = inv.tipe;
     document.getElementById('editInvPeriode').value = inv.periode_tagihan || '';
     document.getElementById('editInvJatuhTempo').value = inv.tgl_jatuh_tempo ? String(inv.tgl_jatuh_tempo).substring(0, 10) : '';
-    document.getElementById('editInvNominal').value = inv.total_tagihan;
+    const dppVal = (inv.nominal_dasar && parseFloat(inv.nominal_dasar) > 0) ? inv.nominal_dasar : inv.total_tagihan;
+    document.getElementById('editInvDpp').value = dppVal;
+    document.getElementById('editInvJenisPajak').value = inv.jenis_pajak || 'none';
     document.getElementById('editInvStatus').value = inv.status_bayar;
     document.getElementById('editInvCatatan').value = inv.catatan || '';
+    previewEditInvoiceTax();
     new bootstrap.Modal(document.getElementById('modalEditInvoice')).show();
+}
+
+function updateBongkarCalc(totalUnit) {
+    const sel = document.getElementById('bongkarKondisiSelect');
+    const box = document.getElementById('bongkarDamageCalcBox');
+    const uRusak = document.getElementById('bongkarUnitRusak');
+    const uHilang = document.getElementById('bongkarUnitHilang');
+    const pctSel = document.getElementById('bongkarPersenRusak');
+    if (!sel || !box) return;
+    const val = sel.value;
+    if (val === 'Normal & Lengkap') {
+        box.classList.add('d-none');
+        if (uRusak) uRusak.value = 0;
+        if (uHilang) uHilang.value = 0;
+    } else {
+        box.classList.remove('d-none');
+        if (val === 'Rusak Ringan') {
+            if (uRusak) uRusak.value = 1;
+            if (uHilang) uHilang.value = 0;
+            if (pctSel) pctSel.value = '25';
+        } else if (val === 'Rusak Berat') {
+            if (uRusak) uRusak.value = 1;
+            if (uHilang) uHilang.value = 0;
+            if (pctSel) pctSel.value = '50';
+        } else if (val === 'Hilang') {
+            if (uRusak) uRusak.value = 0;
+            if (uHilang) uHilang.value = Math.min(totalUnit, 1);
+        } else {
+            if (uRusak && Number(uRusak.value) === 0) uRusak.value = 1;
+            if (uHilang && Number(uHilang.value) === 0) uHilang.value = Math.min(Math.max(0, totalUnit - 1), 1);
+        }
+    }
+    recalcBongkarPenalty();
+}
+
+function recalcBongkarPenalty() {
+    const rusak = Math.max(0, parseInt(document.getElementById('bongkarUnitRusak')?.value || '0', 10) || 0);
+    const hilang = Math.max(0, parseInt(document.getElementById('bongkarUnitHilang')?.value || '0', 10) || 0);
+    const harga = Math.max(0, parseFloat(document.getElementById('bongkarHargaUnit')?.value || '0') || 0);
+    const pct = Math.max(0, Math.min(100, parseFloat(document.getElementById('bongkarPersenRusak')?.value || '25') || 0));
+    const biayaRusak = Math.round(rusak * harga * (pct / 100));
+    const biayaHilang = Math.round(hilang * harga);
+    const total = biayaRusak + biayaHilang;
+    const elR = document.getElementById('prevBiayaRusak');
+    const elH = document.getElementById('prevBiayaHilang');
+    const elT = document.getElementById('prevTotalDendaKontrak');
+    if (elR) elR.textContent = 'Rp ' + biayaRusak.toLocaleString('id-ID');
+    if (elH) elH.textContent = 'Rp ' + biayaHilang.toLocaleString('id-ID');
+    if (elT) elT.textContent = 'Rp ' + total.toLocaleString('id-ID');
 }
 
 function openHapusInvoiceModal(id, noInv, nominal) {

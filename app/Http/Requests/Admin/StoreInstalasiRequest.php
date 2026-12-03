@@ -20,7 +20,14 @@ class StoreInstalasiRequest extends FormRequest
             'lokasi_instalasi'        => 'nullable|string|max:255',
             'status_instalasi'        => 'required|in:Belum Dimulai,Sedang Berlangsung,Selesai',
             'catatan_pekerjaan'       => 'nullable|string',
-            'file_ba_instalasi'       => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'file_ba_instalasi'       => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'file_ba_instalasi.max' => 'Ukuran file Berita Acara Instalasi maksimal 2 MB agar tidak membebani server.',
         ];
     }
 }

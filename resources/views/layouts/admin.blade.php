@@ -423,6 +423,21 @@
             }
         });
 
+        // Batas ukuran upload global (maks 2 MB untuk gambar, 3 MB untuk dokumen) agar server tidak berat
+        document.addEventListener('change', function (event) {
+            const input = event.target;
+            if (!input || input.tagName !== 'INPUT' || input.type !== 'file' || !input.files || !input.files.length) return;
+            const file = input.files[0];
+            const isImage = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif)$/i.test(file.name || '');
+            const maxMb = parseFloat(input.dataset.maxMb || (isImage ? '2' : '3')) || 2;
+            const maxBytes = maxMb * 1024 * 1024;
+            if (file.size > maxBytes) {
+                const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+                alert(`Ukuran berkas "${file.name}" (${sizeMb} MB) melebihi batas maksimal ${maxMb} MB. Silakan kompres gambar/berkas terlebih dahulu agar tidak membebani server.`);
+                input.value = '';
+            }
+        });
+
         document.addEventListener('DOMContentLoaded', function () {
             const toggleBtn = document.getElementById('sidebarToggleBtn');
             const closeBtn = document.getElementById('sidebarCloseBtn');

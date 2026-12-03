@@ -16,7 +16,7 @@ class AdminUserSeeder extends Seeder
             return;
         }
 
-        $adminEmail    = strtolower(trim((string) config('tera.default_admin_email', 'admin@tera.com')));
+        $adminEmail    = strtolower(trim((string) config('tera.default_admin_email', 'admin.utel@tera.com')));
         $adminUsername = trim((string) config('tera.default_admin_username', 'admin')) ?: 'admin';
 
         User::updateOrCreate(

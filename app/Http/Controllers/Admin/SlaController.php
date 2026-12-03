@@ -108,6 +108,12 @@ class SlaController extends Controller
 
         $validated = $request->validated();
 
+        \App\Services\SchemaCompatibilityService::ensureKontrakRevisionColumns();
+        if (isset($validated['sla_target_persen']) && \Illuminate\Support\Facades\Schema::hasColumn('kontrak_sewa', 'sla_target_persen')) {
+            $kontrak->sla_target_persen = max(80.0, min(100.0, round((float) $validated['sla_target_persen'], 2)));
+            $kontrak->save();
+        }
+
         $updated = $this->slaService->syncContractSlaPricing((int) $kontrak->id_kontrak, (float) $validated['sla_persen'], false);
         $fin = $this->slaService->getContractSlaFinancials($updated ?: $kontrak->fresh());
 

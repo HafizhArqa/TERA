@@ -20,8 +20,9 @@ class UpdateContractSlaRequest extends FormRequest
         }
 
         return [
-            'sla_persen' => 'required|numeric|min:50|max:100',
-            'catatan'    => 'nullable|string|max:300',
+            'sla_persen'        => 'required|numeric|min:50|max:100',
+            'sla_target_persen' => 'nullable|numeric|min:80|max:100',
+            'catatan'           => 'nullable|string|max:300',
         ];
     }
 

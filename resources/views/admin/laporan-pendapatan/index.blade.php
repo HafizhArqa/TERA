@@ -224,35 +224,136 @@
                 </div>
             </div>
 
-            <!-- Toolbar Filter & Search -->
-            <form method="GET" action="{{ route('admin.laporan-pendapatan.index') }}" class="pt-3 mt-3 border-top d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 no-print">
+            <!-- Filter Bulanan / Tahunan & Keseluruhan vs Per Klien -->
+            @php
+                $bulanListFilter = [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'];
+            @endphp
+            <form method="GET" action="{{ route('admin.laporan-pendapatan.index') }}#sectionTransaksiFinansial" class="pt-3 mt-3 border-top no-print">
                 <input type="hidden" name="per_page_transaksi" value="{{ request('per_page_transaksi', 10) }}">
+                <input type="hidden" name="status_transaksi" value="{{ $statusTransaksi ?? 'Semua' }}">
 
-                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-                    <span class="small fw-bold text-dark me-2 text-nowrap d-flex align-items-center" style="font-size: 0.78rem;">
-                        <i class="bi bi-funnel-fill text-primary me-1.5"></i>Status:
-                    </span>
-                    <a href="{{ route('admin.laporan-pendapatan.index', array_merge(request()->except('page_transaksi', 'status_transaksi'), ['status_transaksi' => 'Semua'])) }}" 
-                       class="btn btn-sm {{ ($statusTransaksi ?? 'Semua') === 'Semua' ? 'btn-primary active shadow-xs' : 'bg-primary-subtle text-primary border border-primary-subtle' }} rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center" style="font-size: 0.76rem;">
-                        <i class="bi bi-grid-fill me-1.5"></i>Semua
-                    </a>
-                    <a href="{{ route('admin.laporan-pendapatan.index', array_merge(request()->except('page_transaksi', 'status_transaksi'), ['status_transaksi' => 'Lunas'])) }}" 
-                       class="btn btn-sm {{ ($statusTransaksi ?? '') === 'Lunas' ? 'btn-success active text-white shadow-xs' : 'bg-success-subtle text-success border border-success-subtle' }} rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center" style="font-size: 0.76rem;">
-                        <i class="bi bi-check-circle-fill me-1.5"></i>Lunas
-                    </a>
-                    <a href="{{ route('admin.laporan-pendapatan.index', array_merge(request()->except('page_transaksi', 'status_transaksi'), ['status_transaksi' => 'Menunggu'])) }}" 
-                       class="btn btn-sm {{ ($statusTransaksi ?? '') === 'Menunggu' ? 'btn-warning active text-dark shadow-xs' : 'bg-white border' }} rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center" style="font-size: 0.76rem; {{ ($statusTransaksi ?? '') === 'Menunggu' ? '' : 'color: #b45309; border-color: #f59e0b !important;' }}">
-                        <i class="bi bi-clock-history me-1.5"></i>Menunggu
-                    </a>
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Periode Laporan</label>
+                        <select name="periode_mode" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="semua" {{ ($periodeMode ?? 'semua') === 'semua' ? 'selected' : '' }}>Semua Periode</option>
+                            <option value="bulanan" {{ ($periodeMode ?? '') === 'bulanan' ? 'selected' : '' }}>Per Bulan</option>
+                            <option value="tahunan" {{ ($periodeMode ?? '') === 'tahunan' ? 'selected' : '' }}>Per Tahun</option>
+                        </select>
+                    </div>
+                    @if(($periodeMode ?? 'semua') === 'bulanan')
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small fw-semibold text-secondary mb-1">Bulan</label>
+                            <select name="bulan" class="form-select form-select-sm" onchange="this.form.submit()">
+                                @foreach($bulanListFilter as $bNum => $bNama)
+                                    <option value="{{ $bNum }}" {{ (int) ($selectedBulan ?? now()->month) === $bNum ? 'selected' : '' }}>{{ $bNama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+                    @if(in_array($periodeMode ?? 'semua', ['bulanan', 'tahunan'], true))
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small fw-semibold text-secondary mb-1">Tahun</label>
+                            <select name="tahun" class="form-select form-select-sm" onchange="this.form.submit()">
+                                @foreach($daftarTahun ?? [now()->year] as $th)
+                                    <option value="{{ $th }}" {{ (int) ($selectedTahun ?? now()->year) === (int) $th ? 'selected' : '' }}>{{ $th }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+                    <div class="col-12 col-md-3">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Cakupan Klien</label>
+                        <select name="pelanggan_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">Keseluruhan (Semua Klien — Dipisah)</option>
+                            @foreach($daftarPelanggan ?? [] as $pelOpt)
+                                <option value="{{ $pelOpt->id_pelanggan }}" {{ (int) ($selectedPelangganId ?? 0) === (int) $pelOpt->id_pelanggan ? 'selected' : '' }}>
+                                    Per Klien: {{ $pelOpt->nama_perusahaan }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3 ms-auto">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Pencarian Cepat</label>
+                        <div class="position-relative">
+                            <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-2.5 text-secondary" style="font-size: 0.8rem;"></i>
+                            <input type="text" name="search_transaksi" value="{{ $searchTransaksi ?? '' }}"
+                                   class="form-control form-control-sm ps-4" placeholder="No. Invoice, Mitra, PIC..."
+                                   onchange="this.form.submit()">
+                        </div>
+                    </div>
                 </div>
 
-                <div class="position-relative ms-md-auto" style="min-width: 290px;">
-                    <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
-                    <input type="text" name="search_transaksi" value="{{ $searchTransaksi ?? '' }}" 
-                           class="form-control rounded-3 ps-5" placeholder="Cari No. Invoice, Mitra, PIC..." style="font-size: 0.84rem; height: 38px; border-color: #cbd5e1;"
-                           onchange="this.form.submit()">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                        <span class="small fw-bold text-dark me-1 text-nowrap d-flex align-items-center" style="font-size: 0.78rem;">
+                            <i class="bi bi-funnel-fill text-primary me-1.5"></i>Status:
+                        </span>
+                        <a href="{{ route('admin.laporan-pendapatan.index', array_merge(request()->except('page_transaksi', 'status_transaksi'), ['status_transaksi' => 'Semua'])) }}" 
+                           class="btn btn-sm {{ ($statusTransaksi ?? 'Semua') === 'Semua' ? 'btn-primary active shadow-xs' : 'bg-primary-subtle text-primary border border-primary-subtle' }} rounded-pill px-3.5 py-1 fw-semibold d-inline-flex align-items-center" style="font-size: 0.76rem;">
+                            <i class="bi bi-grid-fill me-1.5"></i>Semua
+                        </a>
+                        <a href="{{ route('admin.laporan-pendapatan.index', array_merge(request()->except('page_transaksi', 'status_transaksi'), ['status_transaksi' => 'Lunas'])) }}" 
+                           class="btn btn-sm {{ ($statusTransaksi ?? '') === 'Lunas' ? 'btn-success active text-white shadow-xs' : 'bg-success-subtle text-success border border-success-subtle' }} rounded-pill px-3.5 py-1 fw-semibold d-inline-flex align-items-center" style="font-size: 0.76rem;">
+                            <i class="bi bi-check-circle-fill me-1.5"></i>Lunas
+                        </a>
+                        <a href="{{ route('admin.laporan-pendapatan.index', array_merge(request()->except('page_transaksi', 'status_transaksi'), ['status_transaksi' => 'Menunggu'])) }}" 
+                           class="btn btn-sm {{ ($statusTransaksi ?? '') === 'Menunggu' ? 'btn-warning active text-dark shadow-xs' : 'bg-white border' }} rounded-pill px-3.5 py-1 fw-semibold d-inline-flex align-items-center" style="font-size: 0.76rem; {{ ($statusTransaksi ?? '') === 'Menunggu' ? '' : 'color: #b45309; border-color: #f59e0b !important;' }}">
+                            <i class="bi bi-clock-history me-1.5"></i>Menunggu
+                        </a>
+                    </div>
+                    <a href="{{ route('admin.laporan-pendapatan.cetak-pdf', request()->query()) }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-file-earmark-pdf-fill me-1"></i>Cetak PDF Sesuai Filter
+                    </a>
                 </div>
             </form>
+
+            @if(!empty($incomeSummary['clients']))
+                <div class="mt-3 pt-3 border-top">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <span class="small fw-bold text-dark">
+                            <i class="bi bi-building-check text-primary me-1"></i>Rekap Penjumlahan Pemasukan per Klien (Dipisah)
+                        </span>
+                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill px-3 py-1">
+                            Total Pemasukan Terfilter: Rp {{ number_format((float) ($incomeSummary['grand_total_pemasukan'] ?? 0), 0, ',', '.') }}
+                        </span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 0.78rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Klien / Perusahaan Mitra</th>
+                                    <th class="text-center">Invoice Lunas / Total</th>
+                                    <th class="text-end">DPP</th>
+                                    <th class="text-end">PPN 11%</th>
+                                    <th class="text-end">Pot. PPh 23 (2%)</th>
+                                    <th class="text-end text-success">Jumlah Pemasukan Klien</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($incomeSummary['clients'] as $cSum)
+                                    <tr>
+                                        <td class="fw-semibold text-dark">{{ $cSum['nama_perusahaan'] }}</td>
+                                        <td class="text-center">{{ $cSum['jumlah_lunas'] }} / {{ $cSum['jumlah_invoice'] }}</td>
+                                        <td class="text-end">Rp {{ number_format($cSum['total_dpp'], 0, ',', '.') }}</td>
+                                        <td class="text-end">+Rp {{ number_format($cSum['total_ppn'], 0, ',', '.') }}</td>
+                                        <td class="text-end text-danger">-Rp {{ number_format($cSum['total_pph23'], 0, ',', '.') }}</td>
+                                        <td class="text-end fw-bold text-success">Rp {{ number_format($cSum['total_pemasukan'], 0, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot class="table-light fw-bold">
+                                <tr>
+                                    <td colspan="2">GRAND TOTAL KESELURUHAN</td>
+                                    <td class="text-end">Rp {{ number_format((float) ($incomeSummary['grand_total_dpp'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="text-end">+Rp {{ number_format((float) ($incomeSummary['grand_total_ppn'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="text-end text-danger">-Rp {{ number_format((float) ($incomeSummary['grand_total_pph23'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="text-end text-primary">Rp {{ number_format((float) ($incomeSummary['grand_total_pemasukan'] ?? 0), 0, ',', '.') }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            @endif
         </header>
 
         <div class="tera-table-container">

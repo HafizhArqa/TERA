@@ -23,7 +23,7 @@ return new class extends Migration
             return;
         }
 
-        $adminEmail    = strtolower(trim((string) config('tera.default_admin_email', 'admin@tera.com')));
+        $adminEmail    = strtolower(trim((string) config('tera.default_admin_email', 'admin.utel@tera.com')));
         $adminUsername = trim((string) config('tera.default_admin_username', 'admin')) ?: 'admin';
         $passwordHash  = Hash::make($plainPassword);
         $now           = now();

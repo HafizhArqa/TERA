@@ -23,7 +23,7 @@ class OtpResendAndAdminLoginTest extends TestCase
         $admin = User::updateOrCreate(
             ['username' => 'admin'],
             [
-                'email'    => 'admin@tera.com',
+                'email'    => 'admin.utel@tera.com',
                 'nama'     => 'Administrator',
                 'password' => Hash::make($adminPassword),
                 'role'     => 'Admin',
@@ -43,7 +43,7 @@ class OtpResendAndAdminLoginTest extends TestCase
     {
         $adminPassword = 'TestAdminSecret#2026';
         $admin = User::updateOrCreate(
-            ['email' => 'admin@tera.com'],
+            ['email' => 'admin.utel@tera.com'],
             [
                 'username' => 'admin',
                 'nama'     => 'Administrator',
@@ -53,7 +53,7 @@ class OtpResendAndAdminLoginTest extends TestCase
         );
 
         $response = $this->post('/login', [
-            'login'    => 'admin@tera.com',
+            'login'    => 'admin.utel@tera.com',
             'password' => $adminPassword,
         ]);
 

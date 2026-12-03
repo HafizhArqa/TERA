@@ -184,7 +184,7 @@
                     <div class="collapse" id="collapseWaPreview">
                         <div class="px-4 pb-4 pt-1 border-top">
                             <p class="text-muted mb-2" style="font-size: 0.76rem;">
-                                Terhubung ke WhatsApp Admin <strong>{{ config('tera.company_phone', '+62 815-9507-569') }}</strong>. Pesan ini otomatis terisi saat pengajuan dikirim.
+                                Terhubung langsung ke WhatsApp Direktur / CEO PT Utama Telekomindo <strong>{{ config('tera.admin_wa_number', '+62 815-9507-569') }}</strong>. Pesan ini otomatis terisi saat pengajuan dikirim.
                             </p>
                             <textarea id="waOrderLivePreview" class="form-control bg-light font-monospace text-dark" rows="8" readonly style="font-size: 0.75rem;"></textarea>
                         </div>

@@ -831,12 +831,55 @@ class ProyekWorkflowController extends Controller
     }
 
     /**
-     * Memproses penyelesaian masa sewa & pembongkaran perangkat di site (Tab 8).
+     * Memproses penyelesaian masa sewa, pembongkaran & perhitungan kondisi kontrak (Normal / Rusak / Hilang) (Tab 8).
      */
     public function bongkarDanSelesaikan(DecommissionProyekRequest $request, $id)
     {
+        \App\Services\SchemaCompatibilityService::ensureKontrakRevisionColumns();
+        \App\Services\SchemaCompatibilityService::ensureInvoiceTaxColumns();
+
         $proyek = RentalRequest::with(['items.unit', 'kontrak'])->findOrFail($id);
         $validated = $request->validated();
+
+        $kondisi = trim((string) $validated['kondisi_perangkat']);
+        $totalUnitProyek = max(1, (int) ($proyek->items->sum('jumlah') ?: ($proyek->kontrak?->unit_terpasang ?: 1)));
+
+        // Hitung nilai penggantian default per unit dari harga jual unit proyek (fallback 12x sewa bulanan)
+        $unitHargaRefs = $proyek->items->map(function ($it) {
+            if ($it->unit && (float) ($it->unit->harga_jual ?? 0) > 0) {
+                return (float) $it->unit->harga_jual;
+            }
+            return max(0.0, (float) ($it->harga_per_bulan ?? 0) * 12);
+        })->filter(fn ($v) => $v > 0);
+        $defaultHargaPenggantian = $unitHargaRefs->isNotEmpty() ? round((float) $unitHargaRefs->avg(), 2) : 0.0;
+
+        $hargaUnit = isset($validated['harga_penggantian_unit']) && (float) $validated['harga_penggantian_unit'] > 0
+            ? (float) $validated['harga_penggantian_unit']
+            : $defaultHargaPenggantian;
+
+        $jumlahRusak  = max(0, (int) ($validated['jumlah_unit_rusak'] ?? 0));
+        $jumlahHilang = max(0, (int) ($validated['jumlah_unit_hilang'] ?? 0));
+
+        // Default otomatis jika kondisi Rusak/Hilang dipilih namun jumlah unit belum diisi
+        if (str_contains(strtolower($kondisi), 'hilang') && $jumlahHilang === 0 && !str_contains(strtolower($kondisi), 'sebagian')) {
+            $jumlahHilang = $totalUnitProyek;
+        }
+        if (str_contains(strtolower($kondisi), 'rusak') && $jumlahRusak === 0 && !str_contains(strtolower($kondisi), 'sebagian')) {
+            $jumlahRusak = max(0, $totalUnitProyek - $jumlahHilang);
+        }
+
+        // Batasi agar rusak + hilang tidak melebihi total unit kontrak
+        $jumlahHilang = min($totalUnitProyek, $jumlahHilang);
+        $jumlahRusak  = min(max(0, $totalUnitProyek - $jumlahHilang), $jumlahRusak);
+
+        $defaultPersenRusak = str_contains(strtolower($kondisi), 'berat') ? 50.0 : (str_contains(strtolower($kondisi), 'rusak') || str_contains(strtolower($kondisi), 'perawatan') ? 25.0 : 0.0);
+        $persenRusak = array_key_exists('persen_denda_rusak', $validated) && $validated['persen_denda_rusak'] !== null
+            ? max(0.0, min(100.0, (float) $validated['persen_denda_rusak']))
+            : $defaultPersenRusak;
+
+        $biayaRusak  = round($jumlahRusak * $hargaUnit * ($persenRusak / 100.0), 2);
+        $biayaHilang = round($jumlahHilang * $hargaUnit, 2);
+        $totalDenda  = round($biayaRusak + $biayaHilang, 2);
 
         DB::beginTransaction();
         try {
@@ -848,38 +891,98 @@ class ProyekWorkflowController extends Controller
                         'id_request'    => $proyek->id_request,
                         'id_kontrak'    => $proyek->id_kontrak,
                         'jenis_dokumen' => 'Pembongkaran',
-                        'keterangan'    => 'Berita Acara Pembongkaran & Pengembalian Perangkat',
+                        'keterangan'    => "Berita Acara Pembongkaran & Pengembalian ({$kondisi})",
                     ]
                 );
             }
 
             $proyek->status = 'Selesai';
-            $proyek->tahap_proses = 'Selesai / Perangkat Telah Dibongkar & Dikembalikan ke Gudang';
+            $proyek->tahap_proses = $totalDenda > 0
+                ? "Selesai / Kondisi: {$kondisi} (Ganti Rugi Rp " . number_format($totalDenda, 0, ',', '.') . ')'
+                : 'Selesai / Perangkat Telah Dibongkar & Dikembalikan ke Gudang';
             $proyek->save();
 
             if ($proyek->kontrak) {
                 $proyek->kontrak->status_kontrak = 'Berakhir';
+                if (\Illuminate\Support\Facades\Schema::hasColumn('kontrak_sewa', 'kondisi_pengembalian')) {
+                    $proyek->kontrak->kondisi_pengembalian    = $kondisi;
+                    $proyek->kontrak->jumlah_unit_rusak       = $jumlahRusak;
+                    $proyek->kontrak->jumlah_unit_hilang      = $jumlahHilang;
+                    $proyek->kontrak->biaya_ganti_rugi_rusak  = $biayaRusak;
+                    $proyek->kontrak->biaya_ganti_rugi_hilang = $biayaHilang;
+                    $proyek->kontrak->total_denda_kerusakan   = $totalDenda;
+                    $proyek->kontrak->catatan_kondisi_kontrak = $validated['catatan_bongkar'] ?? null;
+                }
                 $proyek->kontrak->save();
             }
 
+            // Kembalikan stok unit yang tidak hilang; unit hilang dikurangi dari stok_disewa & stok_total
+            $sisaHilangAlokasi = $jumlahHilang;
             foreach ($proyek->items as $item) {
-                if ($item->unit) {
-                    $item->unit->kembalikanStok((int) $item->jumlah, 'Sewa');
-                    $item->unit->lepaskanDariMitra($proyek->nama_klien);
+                if (!$item->unit) {
+                    continue;
                 }
+                $qtyItem = max(0, (int) $item->jumlah);
+                $hilangItem = min($qtyItem, $sisaHilangAlokasi);
+                $sisaHilangAlokasi = max(0, $sisaHilangAlokasi - $hilangItem);
+                $kembaliItem = max(0, $qtyItem - $hilangItem);
+
+                if ($kembaliItem > 0) {
+                    $item->unit->kembalikanStok($kembaliItem, 'Sewa');
+                }
+                if ($hilangItem > 0) {
+                    $item->unit->stok_disewa = max(0, (int) ($item->unit->stok_disewa ?? 0) - $hilangItem);
+                    $item->unit->stok_total  = max(0, (int) ($item->unit->stok_total ?? 0) - $hilangItem);
+                    $item->unit->save();
+                }
+                $item->unit->lepaskanDariMitra($proyek->nama_klien);
             }
+
+            // Otomatis terbitkan Invoice Ganti Rugi apabila ada biaya kerusakan/kehilangan dan dicentang
+            $invoiceGantiRugiNo = null;
+            if ($totalDenda > 0 && $request->boolean('terbitkan_invoice_denda', true)) {
+                $invoiceGantiRugiNo = PembayaranInvoice::generateNomorInvoice();
+                $invPayload = [
+                    'id_kontrak'      => $proyek->id_kontrak,
+                    'id_request'      => $proyek->id_request,
+                    'nomor_invoice'   => $invoiceGantiRugiNo,
+                    'tipe'            => 'Ganti Rugi',
+                    'periode_tagihan' => mb_strimwidth("Ganti Rugi Kontrak ({$kondisi})", 0, 100, ''),
+                    'tgl_jatuh_tempo' => date('Y-m-d', strtotime('+14 days')),
+                    'nominal_dasar'   => $totalDenda,
+                    'total_tagihan'   => $totalDenda,
+                    'status_bayar'    => 'Menunggu Pembayaran',
+                    'catatan'         => "Perhitungan Kondisi Kontrak: {$kondisi} | Unit Rusak: {$jumlahRusak} (Rp " . number_format($biayaRusak, 0, ',', '.') . ") | Unit Hilang: {$jumlahHilang} (Rp " . number_format($biayaHilang, 0, ',', '.') . ')' . (!empty($validated['catatan_bongkar']) ? ' | Catatan: ' . $validated['catatan_bongkar'] : ''),
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('pembayaran_invoice', 'jenis_pajak')) {
+                    $invPayload['jenis_pajak']   = 'none';
+                    $invPayload['ppn_persen']    = 0;
+                    $invPayload['ppn_nominal']   = 0;
+                    $invPayload['pph23_persen']  = 0;
+                    $invPayload['pph23_nominal'] = 0;
+                }
+                PembayaranInvoice::create($invPayload);
+            }
+
+            $detailDendaLog = $totalDenda > 0
+                ? " Rincian Ganti Rugi: {$jumlahRusak} unit rusak (Rp " . number_format($biayaRusak, 0, ',', '.') . "), {$jumlahHilang} unit hilang (Rp " . number_format($biayaHilang, 0, ',', '.') . "), Total Denda Rp " . number_format($totalDenda, 0, ',', '.') . ($invoiceGantiRugiNo ? " — Invoice {$invoiceGantiRugiNo} diterbitkan." : '.')
+                : ' Seluruh unit dikembalikan dalam kondisi baik ke Gudang Pusat.';
 
             ActivityLog::catat(
                 $proyek->id_request,
                 $proyek->id_kontrak,
-                'Pembongkaran & Akhir Kontrak',
-                "Perangkat berhasil dibongkar pada {$validated['tanggal_bongkar']} dengan kondisi '{$validated['kondisi_perangkat']}'. Unit dikembalikan ke Gudang Pusat."
+                'Pembongkaran & Kondisi Kontrak',
+                "Perangkat diselesaikan pada {$validated['tanggal_bongkar']} dengan kondisi '{$kondisi}'.{$detailDendaLog}"
             );
 
             DB::commit();
 
+            $flashMsg = $totalDenda > 0
+                ? "Penyelesaian kontrak dicatat ({$kondisi}) dengan total ganti rugi Rp " . number_format($totalDenda, 0, ',', '.') . ($invoiceGantiRugiNo ? " dan invoice {$invoiceGantiRugiNo} otomatis diterbitkan." : '.')
+                : 'Penyewaan telah diselesaikan! Unit perangkat telah dikembalikan statusnya menjadi Tersedia di gudang.';
+
             return redirect()->route('admin.proyek.detail', ['id' => $proyek->id_request, 'tab' => 'akhir-kontrak'])
-                ->with('success', 'Penyewaan telah diselesaikan! Unit perangkat telah dikembalikan statusnya menjadi Tersedia di gudang.');
+                ->with('success', $flashMsg);
         } catch (\Throwable $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Gagal memproses pembongkaran: ' . $e->getMessage());

@@ -26,9 +26,18 @@ class StorePenawaranRequest extends FormRequest
             'status_lelang'           => 'required|in:Menunggu,Menang,Kalah',
             'tanggal_hasil_lelang'    => 'nullable|date',
             'catatan_lelang'          => 'nullable|string',
-            'file_penawaran'          => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,jpg,png|max:10240',
-            'file_penawaran_resmi'    => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,jpg,png|max:10240',
-            'file_hasil_lelang'       => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,jpg,png|max:10240',
+            'file_penawaran'          => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,jpg,png|max:3072',
+            'file_penawaran_resmi'    => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,jpg,png|max:3072',
+            'file_hasil_lelang'       => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,jpg,png|max:3072',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'file_penawaran.max'       => 'Ukuran berkas penawaran maksimal 3 MB agar tidak membebani server.',
+            'file_penawaran_resmi.max' => 'Ukuran berkas penawaran resmi maksimal 3 MB agar tidak membebani server.',
+            'file_hasil_lelang.max'    => 'Ukuran berkas hasil lelang maksimal 3 MB agar tidak membebani server.',
         ];
     }
 }

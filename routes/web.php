@@ -149,6 +149,9 @@ Route::middleware(['auth', 'role:pelanggan'])->group(function () {
     Route::post('/pelanggan/sla/{id}/konfirmasi', [ClientSlaController::class, 'konfirmasi'])
         ->middleware('throttle:15,1')
         ->name('pelanggan.sla.konfirmasi');
+    Route::post('/pelanggan/sla/kontrak/{id}/evaluasi', [ClientSlaController::class, 'evaluasiKontrak'])
+        ->middleware('throttle:15,1')
+        ->name('pelanggan.sla.evaluasi');
 
     // Riwayat Transaksi, Pengajuan & Detail Tracking Proyek
     Route::get('/pelanggan/riwayat', [PermintaanSewaController::class, 'index'])->name('pelanggan.penyewaan.history');

@@ -21,6 +21,11 @@ class PembayaranInvoice extends Model
         'tgl_jatuh_tempo',
         'total_tagihan',
         'nominal_dasar',
+        'jenis_pajak',
+        'ppn_persen',
+        'ppn_nominal',
+        'pph23_persen',
+        'pph23_nominal',
         'status_bayar',
         'tgl_bayar',
         'tanggal_kirim',
@@ -41,7 +46,73 @@ class PembayaranInvoice extends Model
         'notification_count'        => 'integer',
         'total_tagihan'             => 'float',
         'nominal_dasar'             => 'float',
+        'ppn_persen'                => 'float',
+        'ppn_nominal'               => 'float',
+        'pph23_persen'              => 'float',
+        'pph23_nominal'             => 'float',
     ];
+
+    public const TAX_PRESETS = [
+        'none'           => 'Tanpa Pajak (0%)',
+        'ppn_11'         => 'PPN 11% (Sewa / Penjualan Barang)',
+        'pph23_2'        => 'Potongan PPh 23 2% (Jasa Instalasi / Jasa)',
+        'ppn_11_pph23_2' => 'PPN 11% + Potongan PPh 23 2% (Sewa / Jasa Lengkap)',
+    ];
+
+    /**
+     * Hitung rincian pajak terstandarisasi (tanpa input persentase manual):
+     * - PPN 11% menambah tagihan (Sewa / Penjualan Barang)
+     * - PPh 23 2% memotong tagihan yang dibayar klien (Jasa Instalasi / Jasa Barang)
+     *
+     * @return array{nominal_dasar: float, jenis_pajak: string, ppn_persen: float, ppn_nominal: float, pph23_persen: float, pph23_nominal: float, total_tagihan: float}
+     */
+    public static function calculateTaxPayload(float $dpp, string $jenisPajak = 'none'): array
+    {
+        $base = max(0.0, round($dpp, 2));
+        $mode = array_key_exists($jenisPajak, self::TAX_PRESETS) ? $jenisPajak : 'none';
+
+        $ppnPersen   = in_array($mode, ['ppn_11', 'ppn_11_pph23_2'], true) ? 11.0 : 0.0;
+        $pph23Persen = in_array($mode, ['pph23_2', 'ppn_11_pph23_2'], true) ? 2.0 : 0.0;
+
+        $ppnNominal   = round($base * ($ppnPersen / 100.0), 2);
+        $pph23Nominal = round($base * ($pph23Persen / 100.0), 2);
+        $totalNeto    = round(max(0.0, $base + $ppnNominal - $pph23Nominal), 2);
+
+        return [
+            'nominal_dasar' => $base,
+            'jenis_pajak'   => $mode,
+            'ppn_persen'    => $ppnPersen,
+            'ppn_nominal'   => $ppnNominal,
+            'pph23_persen'  => $pph23Persen,
+            'pph23_nominal' => $pph23Nominal,
+            'total_tagihan' => $totalNeto,
+        ];
+    }
+
+    public function getDppAmountAttribute(): float
+    {
+        if ($this->nominal_dasar !== null && (float) $this->nominal_dasar > 0) {
+            return (float) $this->nominal_dasar;
+        }
+
+        return (float) $this->total_tagihan;
+    }
+
+    public function getTaxLabelAttribute(): string
+    {
+        $mode = $this->jenis_pajak ?: 'none';
+        if ($mode === 'none' && ((float) $this->ppn_persen > 0 || (float) $this->pph23_persen > 0)) {
+            if ((float) $this->ppn_persen > 0 && (float) $this->pph23_persen > 0) {
+                $mode = 'ppn_11_pph23_2';
+            } elseif ((float) $this->ppn_persen > 0) {
+                $mode = 'ppn_11';
+            } elseif ((float) $this->pph23_persen > 0) {
+                $mode = 'pph23_2';
+            }
+        }
+
+        return self::TAX_PRESETS[$mode] ?? self::TAX_PRESETS['none'];
+    }
 
     /**
      * Relasi ke kontrak sewa.

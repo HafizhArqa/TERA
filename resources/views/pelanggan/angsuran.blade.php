@@ -288,6 +288,17 @@
                                         Terbayar lunas
                                     @endif
                                 </div>
+                                @if((float) ($inv->ppn_persen ?? 0) > 0 || (float) ($inv->pph23_persen ?? 0) > 0)
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        <span class="badge bg-light text-secondary border" style="font-size: 0.63rem;">DPP Rp {{ number_format($inv->dpp_amount, 0, ',', '.') }}</span>
+                                        @if((float) ($inv->ppn_persen ?? 0) > 0)
+                                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size: 0.63rem;">+PPN 11% (Rp {{ number_format((float) $inv->ppn_nominal, 0, ',', '.') }})</span>
+                                        @endif
+                                        @if((float) ($inv->pph23_persen ?? 0) > 0)
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size: 0.63rem;">-PPh 23 2% (Rp {{ number_format((float) $inv->pph23_nominal, 0, ',', '.') }})</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
 
                             <td>
@@ -316,7 +327,7 @@
                                 <div class="d-flex align-items-center justify-content-end gap-2">
                                     @if(!$isLunas)
                                         <button type="button" class="action-btn action-btn-pay"
-                                                onclick="openModalBayar({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', '{{ addslashes($inv->periode_tagihan ?: $inv->tipe) }}', {{ (float) ($inv->sisa_tagihan ?: $inv->total_tagihan) }}, '{{ addslashes($pel->nama_perusahaan ?? ($activePelanggan->nama_perusahaan ?? 'Mitra Klien')) }}')">
+                                                onclick="openModalBayar({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', '{{ addslashes($inv->periode_tagihan ?: $inv->tipe) }}', {{ (float) ($inv->sisa_tagihan ?: $inv->total_tagihan) }}, '{{ addslashes($pel->nama_perusahaan ?? ($activePelanggan->nama_perusahaan ?? 'Mitra Klien')) }}', {{ (float) $inv->dpp_amount }}, {{ (float) ($inv->ppn_nominal ?? 0) }}, {{ (float) ($inv->pph23_nominal ?? 0) }}, {{ (float) ($inv->pph23_persen ?? 0) > 0 ? 'true' : 'false' }})">
                                             <i class="bi bi-upload"></i><span>Bayar</span>
                                         </button>
                                     @endif
@@ -361,14 +372,33 @@
                 <form id="formBayarAngsuran" action="#" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="modal-body p-4">
-                        <div class="cp-summary-box mb-3 d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="text-muted" style="font-size: 0.72rem;">Periode Tagihan</div>
-                                <div class="fw-semibold text-dark small" id="bayarModalPeriode">—</div>
+                        <div class="cp-summary-box mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Periode Tagihan</div>
+                                    <div class="fw-semibold text-dark small" id="bayarModalPeriode">—</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="text-muted" style="font-size: 0.72rem;">Total Tagihan Neto</div>
+                                    <div class="fw-bold text-danger fs-5" id="bayarModalSisaText">Rp 0</div>
+                                </div>
                             </div>
-                            <div class="text-end">
-                                <div class="text-muted" style="font-size: 0.72rem;">Sisa Tagihan</div>
-                                <div class="fw-bold text-danger fs-5" id="bayarModalSisaText">Rp 0</div>
+                            <div id="bayarModalTaxInfo" class="border-top mt-2 pt-2 d-flex flex-wrap justify-content-between gap-1 text-secondary" style="font-size: 0.73rem;">
+                                <span>DPP: <strong id="bayarModalDppText">Rp 0</strong></span>
+                                <span>PPN 11%: <strong id="bayarModalPpnText">Rp 0</strong></span>
+                                <span class="text-danger">PPh 23 (2%): <strong id="bayarModalPphText">-Rp 0</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="p-2.5 rounded-3 bg-light border mb-3">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" name="potong_pph23" value="1" id="bayarPotongPph23" onchange="recalcClientBayarPph23()">
+                                <label class="form-check-label small fw-semibold text-dark" for="bayarPotongPph23">
+                                    Dipotong Pajak PPh 23 (2%) saat transfer
+                                </label>
+                            </div>
+                            <div id="bayarPphHintText" class="text-muted mt-1" style="font-size: 0.72rem;">
+                                Centang jika pembayaran dipotong PPh 23 sebesar 2% dari DPP.
                             </div>
                         </div>
 
@@ -417,8 +447,8 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="cp-form-label">Unggah Bukti Transfer (JPG, PNG, PDF)</label>
-                            <input type="file" name="file_bukti_transfer" class="form-control" accept=".jpg,.jpeg,.png,.pdf">
+                            <label class="cp-form-label">Unggah Bukti Transfer (JPG, PNG, PDF &bull; Maks. 2 MB)</label>
+                            <input type="file" name="file_bukti_transfer" class="form-control" accept=".jpg,.jpeg,.png,.pdf" data-max-mb="2">
                         </div>
 
                         <div class="mb-0">
@@ -468,15 +498,63 @@
         if (el) el.value = buildAutoTrfCode();
     }
 
-    function openModalBayar(idPembayaran, noInv, periode, sisaNominal, namaPengirim) {
+    let activeBayarState = { sisa: 0, dpp: 0, ppn: 0, pph: 0, alreadyPph: false };
+
+    function recalcClientBayarPph23() {
+        const chk = document.getElementById('bayarPotongPph23');
+        const hint = document.getElementById('bayarPphHintText');
+        const nomInput = document.getElementById('bayarInputNominal');
+        const pphText = document.getElementById('bayarModalPphText');
+        const sisaText = document.getElementById('bayarModalSisaText');
+        if (!chk || !nomInput) return;
+
+        if (activeBayarState.alreadyPph) {
+            chk.checked = true;
+            chk.disabled = true;
+            if (hint) hint.textContent = 'Potongan PPh 23 (2%) sudah diterapkan oleh Admin pada tagihan ini.';
+            if (pphText) pphText.textContent = '-Rp ' + Math.round(activeBayarState.pph).toLocaleString('id-ID');
+            if (sisaText) sisaText.textContent = 'Rp ' + Math.round(activeBayarState.sisa).toLocaleString('id-ID');
+            nomInput.value = Math.round(activeBayarState.sisa);
+            return;
+        }
+
+        chk.disabled = false;
+        const pph2 = Math.round(activeBayarState.dpp * 0.02);
+        if (chk.checked) {
+            const net = Math.max(0, Math.round(activeBayarState.sisa - pph2));
+            if (pphText) pphText.textContent = '-Rp ' + pph2.toLocaleString('id-ID');
+            if (sisaText) sisaText.textContent = 'Rp ' + net.toLocaleString('id-ID');
+            if (hint) hint.textContent = `Dipotong PPh 23 (2% dari DPP): -Rp ${pph2.toLocaleString('id-ID')}. Total transfer menjadi Rp ${net.toLocaleString('id-ID')}.`;
+            nomInput.value = net;
+        } else {
+            if (pphText) pphText.textContent = '-Rp 0';
+            if (sisaText) sisaText.textContent = 'Rp ' + Math.round(activeBayarState.sisa).toLocaleString('id-ID');
+            if (hint) hint.textContent = 'Centang jika pembayaran dipotong PPh 23 sebesar 2% dari DPP.';
+            nomInput.value = Math.round(activeBayarState.sisa);
+        }
+    }
+
+    function openModalBayar(idPembayaran, noInv, periode, sisaNominal, namaPengirim, dppAmount = 0, ppnNominal = 0, pphNominal = 0, alreadyPph = false) {
         const form = document.getElementById('formBayarAngsuran');
         form.action = `/pelanggan/angsuran/${idPembayaran}/bayar`;
 
+        activeBayarState = {
+            sisa: Number(sisaNominal) || 0,
+            dpp: Number(dppAmount) > 0 ? Number(dppAmount) : (Number(sisaNominal) || 0),
+            ppn: Number(ppnNominal) || 0,
+            pph: Number(pphNominal) || 0,
+            alreadyPph: Boolean(alreadyPph),
+        };
+
         document.getElementById('bayarModalNoInv').textContent = noInv;
         document.getElementById('bayarModalPeriode').textContent = periode;
-        document.getElementById('bayarModalSisaText').textContent = 'Rp ' + Number(sisaNominal).toLocaleString('id-ID');
-        document.getElementById('bayarInputNominal').value = Math.round(sisaNominal);
+        document.getElementById('bayarModalDppText').textContent = 'Rp ' + Math.round(activeBayarState.dpp).toLocaleString('id-ID');
+        document.getElementById('bayarModalPpnText').textContent = '+Rp ' + Math.round(activeBayarState.ppn).toLocaleString('id-ID');
         document.getElementById('bayarInputPengirim').value = namaPengirim;
+
+        const chk = document.getElementById('bayarPotongPph23');
+        if (chk) chk.checked = activeBayarState.alreadyPph;
+        recalcClientBayarPph23();
 
         const trfInput = document.getElementById('bayarInputRefTrf');
         if (trfInput) {

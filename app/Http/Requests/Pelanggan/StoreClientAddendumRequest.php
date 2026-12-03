@@ -21,7 +21,15 @@ class StoreClientAddendumRequest extends FormRequest
             'id_unit'         => 'nullable|exists:unit,id_unit',
             'perkiraan_biaya' => 'nullable|numeric|min:0',
             'catatan'         => 'nullable|string',
-            'file_dokumen'    => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'file_dokumen'    => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'file_dokumen.mimes' => 'Dokumen pendukung hanya menerima format PDF, JPG, JPEG, atau PNG.',
+            'file_dokumen.max'   => 'Ukuran berkas maksimal 2 MB agar tidak membebani server.',
         ];
     }
 }

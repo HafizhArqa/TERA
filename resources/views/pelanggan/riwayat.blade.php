@@ -423,8 +423,8 @@
             <div id="sectionBiayaSlaKlien" class="cp-card mb-4">
                 <div class="cp-card-head flex-wrap gap-2">
                     <div>
-                        <h2 class="cp-card-title mb-0">Biaya &amp; Penyesuaian SLA per Kontrak Aktif</h2>
-                        <p class="cp-card-sub mt-1">Potongan biaya SLA dihitung sebesar (100% &minus; persentase SLA kontrak) dari tarif sewa bulanan Anda.</p>
+                        <h2 class="cp-card-title mb-0">Evaluasi Kinerja PT &amp; Penyesuaian SLA per Kontrak Aktif</h2>
+                        <p class="cp-card-sub mt-1">Berbasis standar kontrak (toleransi maksimal <strong>3%</strong> / batas minimum <strong>97%</strong>). Nilai &ge; batas kontrak tidak kena denda (mis. 97,6%); nilai di bawah batas kontrak (mis. 96% atau 95%) otomatis dikenakan sanksi denda SLA.</p>
                     </div>
                 </div>
                 <div class="tera-table-container">
@@ -433,22 +433,26 @@
                             <tr>
                                 <th class="ps-3">No. Kontrak</th>
                                 <th>Sewa Dasar / Bln</th>
-                                <th class="text-center">Persentase SLA</th>
-                                <th>Potongan Biaya SLA</th>
-                                <th class="text-end pe-3">Sewa Efektif / Bln</th>
+                                <th class="text-center">SLA &amp; Batas Kontrak</th>
+                                <th>Sanksi Denda SLA</th>
+                                <th class="text-end">Sewa Efektif / Bln</th>
+                                <th class="text-end pe-3">Evaluasi PT</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($activeContracts as $ac)
                                 @php
                                     $cFinRow = $contractSlaFinancials[$ac->id_kontrak] ?? \App\Services\SlaAutomationService::getContractSlaFinancials($ac);
-                                    $cRowBadge = $cFinRow['sla_persen'] < 95 ? 'bg-danger-subtle' : ($cFinRow['sla_persen'] < 100 ? 'bg-warning-subtle' : 'bg-success-subtle');
+                                    $cRowBadge = !empty($cFinRow['kena_denda']) ? 'bg-danger-subtle' : ($cFinRow['sla_persen'] < 100 ? 'bg-info-subtle' : 'bg-success-subtle');
                                 @endphp
                                 <tr>
                                     <td class="ps-3">
                                         <div class="cp-tbl-stack">
                                             <span class="cp-tbl-ref">{{ $ac->nomor_kontrak }}</span>
                                             <span class="cp-tbl-sub text-truncate">{{ $ac->judul_proyek }}</span>
+                                            @if($ac->sla_evaluasi_klien_at)
+                                                <span class="text-body-secondary" style="font-size: 0.68rem;">Dinilai: {{ $ac->sla_evaluasi_klien_at->format('d M Y H:i') }}</span>
+                                            @endif
                                         </div>
                                     </td>
                                     <td class="text-nowrap">
@@ -459,22 +463,31 @@
                                         <span class="badge {{ $cRowBadge }} rounded-pill fw-bold" style="font-size: 0.72rem;">
                                             SLA {{ number_format($cFinRow['sla_persen'], 1) }}%
                                         </span>
-                                        <div class="{{ $cFinRow['penalti_persen'] > 0 ? 'text-danger fw-semibold' : 'text-body-secondary' }} mt-1" style="font-size: 0.7rem;">
-                                            Penalti -{{ number_format($cFinRow['penalti_persen'], 1) }}%
+                                        <div class="{{ !empty($cFinRow['kena_denda']) ? 'text-danger fw-semibold' : 'text-body-secondary' }} mt-1" style="font-size: 0.69rem;">
+                                            Target Kontrak &ge; {{ number_format($cFinRow['sla_target_persen'] ?? 97, 1) }}%
                                         </div>
                                     </td>
                                     <td class="text-nowrap">
-                                        @if($cFinRow['potongan_bulanan'] > 0)
-                                            <div class="fw-bold text-danger small">-Rp {{ number_format($cFinRow['potongan_bulanan'], 0, ',', '.') }} / bln</div>
-                                            <div class="text-danger" style="font-size: 0.71rem;">Total: -Rp {{ number_format($cFinRow['potongan_total'], 0, ',', '.') }}</div>
+                                        @if(!empty($cFinRow['kena_denda']) && $cFinRow['potongan_bulanan'] > 0)
+                                            <div class="fw-bold text-danger small">-Rp {{ number_format($cFinRow['potongan_bulanan'], 0, ',', '.') }} / bln (-{{ number_format($cFinRow['penalti_persen'], 1) }}%)</div>
+                                            <div class="text-danger" style="font-size: 0.71rem;">Kena Denda &bull; Total: -Rp {{ number_format($cFinRow['potongan_total'], 0, ',', '.') }}</div>
                                         @else
                                             <div class="fw-semibold text-success small">Rp 0 / bln</div>
-                                            <div class="text-body-secondary" style="font-size: 0.71rem;">Optimal (100%)</div>
+                                            <div class="text-body-secondary" style="font-size: 0.71rem;">Aman (Dalam toleransi &le; {{ number_format($cFinRow['toleransi_persen'] ?? 3, 1) }}%)</div>
                                         @endif
                                     </td>
-                                    <td class="text-end pe-3 text-nowrap">
+                                    <td class="text-end text-nowrap">
                                         <div class="fw-bold text-primary small">Rp {{ number_format($cFinRow['sewa_bulanan_efektif'], 0, ',', '.') }} / bln</div>
                                         <div class="text-body-secondary" style="font-size: 0.71rem;">Total: Rp {{ number_format($cFinRow['nilai_kontrak_efektif'], 0, ',', '.') }}</div>
+                                    </td>
+                                    <td class="text-end pe-3 text-nowrap">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold"
+                                                style="font-size: 0.72rem;"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalEvaluasiSlaKlien{{ $ac->id_kontrak }}">
+                                            <i class="bi bi-star-half me-1"></i>Nilai Kinerja PT
+                                        </button>
                                     </td>
                                 </tr>
                             @endforeach
@@ -646,6 +659,76 @@
     </section>
 
     @push('modals')
+        @foreach($activeContracts as $ac)
+            @php
+                $evFin = $contractSlaFinancials[$ac->id_kontrak] ?? \App\Services\SlaAutomationService::getContractSlaFinancials($ac);
+                $evTarget = (float) ($evFin['sla_target_persen'] ?? 97.0);
+                $evCurrentKey = number_format((float) $evFin['sla_persen'], 1, '.', '');
+            @endphp
+            <div class="modal fade" id="modalEvaluasiSlaKlien{{ $ac->id_kontrak }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                    <form action="{{ route('pelanggan.sla.evaluasi', $ac->id_kontrak) }}" method="POST" class="modal-content rounded-4 overflow-hidden">
+                        @csrf
+                        <div class="modal-header bg-white border-bottom px-4 py-3">
+                            <div class="min-w-0">
+                                <h5 class="modal-title h6 fw-bold text-dark mb-0">Evaluasi Kinerja Layanan PT (Berbasis Kontrak)</h5>
+                                <small class="text-body-secondary font-monospace d-block text-truncate">{{ $ac->nomor_kontrak }} &bull; Target Kontrak &ge; {{ number_format($evTarget, 1) }}% (Toleransi {{ number_format(100 - $evTarget, 1) }}%)</small>
+                            </div>
+                            <button type="button" class="btn-close shadow-none flex-shrink-0" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body p-4">
+                            <div class="alert alert-info py-2 px-3 small rounded-3 border-0 bg-primary-subtle text-primary-emphasis mb-3">
+                                <i class="bi bi-info-circle-fill me-1"></i>
+                                Pilihan penilaian mengikuti <strong>klausul SLA kontrak</strong> (bukan kustomisasi bebas). Nilai <strong>&ge; {{ number_format($evTarget, 1) }}%</strong> (mis. 97,6%) masih dalam batas toleransi sehingga <strong>tidak kena denda</strong>; nilai <strong>&lt; {{ number_format($evTarget, 1) }}%</strong> (mis. 96% / 95%) otomatis dikenakan sanksi denda SLA dan dinotifikasikan ke Direktur PT Utama Telekomindo.
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Pilih Tingkat Kinerja Layanan PT Utama Telekomindo <span class="text-danger">*</span></label>
+                                <select name="tingkat_kinerja"
+                                        class="form-select"
+                                        onchange="previewClientSlaEval({{ $ac->id_kontrak }}, this.value, {{ $evTarget }}, {{ $evFin['sewa_bulanan_dasar'] }})"
+                                        required>
+                                    @foreach(\App\Services\SlaAutomationService::CLIENT_SLA_EVALUATION_TIERS as $tierVal => $tierInfo)
+                                        <option value="{{ $tierVal }}" {{ $evCurrentKey === $tierVal ? 'selected' : '' }}>
+                                            {{ $tierInfo['label'] }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="p-3 rounded-3 bg-light border small mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-secondary">Standar Minimum Kontrak:</span>
+                                    <strong class="text-dark">&ge; {{ number_format($evTarget, 1) }}% (Toleransi {{ number_format(100 - $evTarget, 1) }}%)</strong>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-secondary">Status Sanksi Denda:</span>
+                                    <strong id="clientSlaStatus{{ $ac->id_kontrak }}" class="{{ !empty($evFin['kena_denda']) ? 'text-danger' : 'text-success' }}">
+                                        {{ !empty($evFin['kena_denda']) ? 'KENA DENDA (-' . number_format($evFin['penalti_persen'], 1) . '%)' : 'AMAN (Denda Rp 0)' }}
+                                    </strong>
+                                </div>
+                                <div class="d-flex justify-content-between pt-2 mt-2 border-top">
+                                    <span class="fw-bold text-dark">Estimasi Sewa Efektif / Bln:</span>
+                                    <strong id="clientSlaEfektif{{ $ac->id_kontrak }}" class="text-primary">Rp {{ number_format($evFin['sewa_bulanan_efektif'], 0, ',', '.') }}</strong>
+                                </div>
+                            </div>
+
+                            <div class="mb-0">
+                                <label class="form-label fw-semibold small">Catatan Evaluasi Kinerja (Opsional)</label>
+                                <textarea name="catatan_evaluasi" class="form-control" rows="2" maxlength="500" placeholder="Tuliskan catatan kinerja perangkat / respon teknisi selama periode berjalan...">{{ $ac->sla_evaluasi_klien_catatan }}</textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer bg-light border-top px-4 py-3">
+                            <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-sm btn-primary px-4 fw-semibold">
+                                <i class="bi bi-send-check me-1"></i>Kirim Penilaian &amp; Notifikasi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endforeach
+
         @foreach($slaTickets as $t)
             <!-- Modal Detail & Timeline Progres SLA Klien -->
             <div class="modal fade" id="modalDetailSlaKlien{{ $t->id_sla }}" tabindex="-1" aria-hidden="true">
@@ -870,3 +953,28 @@
     </div>
     @endif
 @endsection
+
+@push('scripts')
+<script>
+    function previewClientSlaEval(kontrakId, val, targetPct, baseBulanan) {
+        const pct = parseFloat(val) || 100;
+        const target = parseFloat(targetPct) || 97;
+        const base = parseFloat(baseBulanan) || 0;
+        const kenaDenda = pct < target;
+        const penaltiPct = kenaDenda ? Math.max(0, Math.round((100 - pct) * 10) / 10) : 0;
+        const efektif = kenaDenda ? Math.round(base * (pct / 100)) : Math.round(base);
+
+        const stEl = document.getElementById('clientSlaStatus' + kontrakId);
+        const efEl = document.getElementById('clientSlaEfektif' + kontrakId);
+        if (stEl) {
+            stEl.textContent = kenaDenda
+                ? `KENA DENDA (-${penaltiPct.toFixed(1)}%)`
+                : 'AMAN (Dalam Toleransi — Denda Rp 0)';
+            stEl.className = kenaDenda ? 'text-danger' : 'text-success';
+        }
+        if (efEl) {
+            efEl.textContent = 'Rp ' + efektif.toLocaleString('id-ID');
+        }
+    }
+</script>
+@endpush

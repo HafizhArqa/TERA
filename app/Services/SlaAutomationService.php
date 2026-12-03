@@ -23,6 +23,46 @@ class SlaAutomationService
         'Maintenance Berkala / Kalibrasi'    => 'Rendah',
     ];
 
+    public const DEFAULT_SLA_TARGET_PERSEN = 97.0;
+
+    /**
+     * Pilihan penilaian kinerja layanan PT oleh Klien berbasis standar kontrak (bukan kustomisasi bebas).
+     * Batas toleransi default PT Utama Telekomindo: 3% (Target kontrak >= 97.0%).
+     * Contoh: 97.6% -> dalam toleransi (0% denda), 96.0% -> kena denda (-4%), 95.0% -> kena denda (-5%).
+     */
+    public const CLIENT_SLA_EVALUATION_TIERS = [
+        '100.0' => [
+            'skor'  => 100.0,
+            'label' => 'Sangat Baik (100% — Tanpa Gangguan)',
+            'desc'  => 'Perangkat beroperasi penuh 100% sesuai kontrak (Denda Rp 0).',
+        ],
+        '98.5' => [
+            'skor'  => 98.5,
+            'label' => 'Baik (98.5% — Gangguan Minor, Respon Cepat)',
+            'desc'  => 'Penurunan 1.5% masih di bawah batas toleransi 3% kontrak (Denda Rp 0).',
+        ],
+        '97.6' => [
+            'skor'  => 97.6,
+            'label' => 'Cukup / Dalam Toleransi (97.6% — Terkendali)',
+            'desc'  => 'Penurunan 2.4% masih memenuhi batas toleransi < 3% kontrak (Denda Rp 0).',
+        ],
+        '96.0' => [
+            'skor'  => 96.0,
+            'label' => 'Kurang (96.0% — Melewati Batas Toleransi 3%)',
+            'desc'  => 'Di bawah standar kontrak 97% -> Kena sanksi denda SLA (-4%).',
+        ],
+        '95.0' => [
+            'skor'  => 95.0,
+            'label' => 'Buruk (95.0% — Gangguan Berat)',
+            'desc'  => 'Di bawah standar kontrak 97% -> Kena sanksi denda SLA (-5%).',
+        ],
+        '90.0' => [
+            'skor'  => 90.0,
+            'label' => 'Kritis / Sangat Buruk (90.0% — Downtime Berkepanjangan)',
+            'desc'  => 'Jauh di bawah standar kontrak 97% -> Kena sanksi denda SLA (-10%).',
+        ],
+    ];
+
     public const PRIORITY_PENALTY_WEIGHTS = [
         'Kritis' => 10.0,
         'Tinggi' => 5.0,
@@ -328,8 +368,9 @@ class SlaAutomationService
     }
 
     /**
-     * Hitung rincian finansial biaya & penalti SLA untuk 1 kontrak sewa berdasarkan persentase SLA kontrak.
-     * Rumus sesuai ketentuan Transaksi: Penalti (%) = 100% - SLA Kontrak (%), Potongan = Sewa Dasar * Penalti (%).
+     * Hitung rincian finansial biaya & penalti SLA untuk 1 kontrak sewa berdasarkan standar kontrak (toleransi 3% -> target default 97%).
+     * Jika SLA >= target kontrak (mis. 97.6% >= 97%), penalti = 0%.
+     * Jika SLA < target kontrak (mis. 96% atau 95%), penalti = (100% - SLA%) x tarif sewa dasar.
      */
     public static function getContractSlaFinancials(KontrakSewa $kontrak): array
     {
@@ -341,12 +382,19 @@ class SlaAutomationService
             ? (float) $kontrak->angsuran_bulanan_dasar
             : ((float) $kontrak->angsuran_bulanan > 0 ? (float) $kontrak->angsuran_bulanan : round($baseNilai / $durasiBulan, 2));
 
+        $slaTarget = ($kontrak->sla_target_persen !== null && (float) $kontrak->sla_target_persen > 0)
+            ? max(50.0, min(100.0, round((float) $kontrak->sla_target_persen, 2)))
+            : self::DEFAULT_SLA_TARGET_PERSEN;
+        $toleransiPersen = round(max(0.0, 100.0 - $slaTarget), 2);
+
         $slaPersen = $kontrak->sla_persen_manual !== null
             ? (float) $kontrak->sla_persen_manual
             : (float) ($kontrak->sla_persen_aktual ?? 100.0);
-        $slaPersen     = max(0.0, min(100.0, round($slaPersen, 2)));
-        $penaltiPersen = round(max(0.0, 100.0 - $slaPersen), 2);
-        $factor        = $slaPersen / 100.0;
+        $slaPersen = max(0.0, min(100.0, round($slaPersen, 2)));
+
+        $kenaDenda     = $slaPersen < $slaTarget;
+        $penaltiPersen = $kenaDenda ? round(max(0.0, 100.0 - $slaPersen), 2) : 0.0;
+        $factor        = $kenaDenda ? ($slaPersen / 100.0) : 1.0;
 
         $efektifBulanan  = round($baseBulanan * $factor, 2);
         $potonganBulanan = round(max(0.0, $baseBulanan - $efektifBulanan), 2);
@@ -356,6 +404,9 @@ class SlaAutomationService
         return [
             'durasi_bulan'          => $durasiBulan,
             'sla_persen'            => $slaPersen,
+            'sla_target_persen'     => $slaTarget,
+            'toleransi_persen'      => $toleransiPersen,
+            'kena_denda'            => $kenaDenda,
             'penalti_persen'        => $penaltiPersen,
             'sewa_bulanan_dasar'    => $baseBulanan,
             'potongan_bulanan'      => $potonganBulanan,
@@ -434,7 +485,11 @@ class SlaAutomationService
             ? (float) $kontrak->angsuran_bulanan_dasar
             : ((float) $kontrak->angsuran_bulanan > 0 ? (float) $kontrak->angsuran_bulanan : round($baseNilai / $durasiBulan, 2));
 
-        $factor        = max(0.0, min(1.0, $slaPersen / 100.0));
+        $slaTarget = (Schema::hasColumn('kontrak_sewa', 'sla_target_persen') && $kontrak->sla_target_persen !== null && (float) $kontrak->sla_target_persen > 0)
+            ? max(50.0, min(100.0, round((float) $kontrak->sla_target_persen, 2)))
+            : self::DEFAULT_SLA_TARGET_PERSEN;
+        $kenaDenda     = $slaPersen < $slaTarget;
+        $factor        = $kenaDenda ? max(0.0, min(1.0, $slaPersen / 100.0)) : 1.0;
         $newBulanan    = round($baseBulanan * $factor, 2);
         $newNilai      = round($baseNilai * $factor, 2);
         $potonganTotal = round(max(0.0, $baseNilai - $newNilai), 2);
@@ -447,15 +502,16 @@ class SlaAutomationService
         $kontrak->nilai_kontrak          = $newNilai;
         $kontrak->save();
 
-        // Sesuaikan nominal invoice bulanan yang belum dibayar / belum ada mutasi terverifikasi
+        // Sesuaikan nominal invoice bulanan yang belum dibayar / belum terverifikasi
         if (Schema::hasTable('pembayaran_invoice') && Schema::hasColumn('pembayaran_invoice', 'nominal_dasar')) {
             $unpaidInvoices = PembayaranInvoice::where('id_kontrak', $idKontrak)
                 ->where('status_bayar', '!=', 'Lunas')
                 ->where(function ($q) {
-                    $q->whereNull('tipe')->orWhereNotIn('tipe', ['Pelunasan', 'OTC']);
+                    $q->whereNull('tipe')->orWhereNotIn('tipe', ['Pelunasan', 'OTC', 'Ganti Rugi']);
                 })
                 ->get();
 
+            $hasTaxCols = Schema::hasColumn('pembayaran_invoice', 'jenis_pajak');
             foreach ($unpaidInvoices as $inv) {
                 $hasVerified = $inv->detailPembayaran()->where('status_verifikasi', 'Terverifikasi')->exists();
                 if ($hasVerified) {
@@ -465,8 +521,16 @@ class SlaAutomationService
                     ? (float) $inv->nominal_dasar
                     : (float) $inv->total_tagihan;
 
+                $adjustedDpp = round($baseInv * $factor, 2);
                 $inv->nominal_dasar = $baseInv;
-                $inv->total_tagihan = round($baseInv * $factor, 2);
+                if ($hasTaxCols && !empty($inv->jenis_pajak) && $inv->jenis_pajak !== 'none') {
+                    $tax = PembayaranInvoice::calculateTaxPayload($adjustedDpp, (string) $inv->jenis_pajak);
+                    $inv->ppn_nominal   = $tax['ppn_nominal'];
+                    $inv->pph23_nominal = $tax['pph23_nominal'];
+                    $inv->total_tagihan = $tax['total_tagihan'];
+                } else {
+                    $inv->total_tagihan = $adjustedDpp;
+                }
                 $inv->save();
             }
         }

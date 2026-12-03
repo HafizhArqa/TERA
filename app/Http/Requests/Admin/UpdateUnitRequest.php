@@ -43,7 +43,7 @@ class UpdateUnitRequest extends FormRequest
             'status_unit'       => ['required', 'string', 'in:Tersedia,Disewa,Terjual,Terjual Kredit,Lunas Kredit'],
             'is_internal'       => ['nullable'],
             'deskripsi'         => ['nullable', 'string', 'max:1000'],
-            'gambar'            => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
+            'gambar'            => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'keterangan_status' => ['nullable', 'string', 'max:255'],
         ];
     }
@@ -54,6 +54,7 @@ class UpdateUnitRequest extends FormRequest
             'kode_unit.unique'  => 'Data duplikat! Kode unit sudah digunakan oleh perangkat lain.',
             'kategori.required' => 'Kategori unit wajib dipilih atau diisi.',
             'gambar.image'      => 'Berkas harus berupa gambar valid.',
+            'gambar.max'        => 'Ukuran gambar maksimal 2 MB agar tidak membebani server.',
         ];
     }
 }

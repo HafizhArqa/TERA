@@ -6,7 +6,7 @@ return [
     'company_email_alt'       => env('COMPANY_EMAIL_ALT', 'info@utel.co.id'),
     'company_phone'           => env('COMPANY_PHONE', '+62 815-9507-569'),
     'admin_wa_number'         => env('ADMIN_WA_NUMBER', '+62 815-9507-569'),
-    'default_admin_email'     => env('TERA_ADMIN_DEFAULT_EMAIL', 'admin@tera.com'),
+    'default_admin_email'     => env('TERA_ADMIN_DEFAULT_EMAIL', 'admin.utel@tera.com'),
     'default_admin_username'  => env('TERA_ADMIN_DEFAULT_USERNAME', 'admin'),
     'default_admin_password'  => env('TERA_ADMIN_DEFAULT_PASSWORD'),
     'default_client_password' => env('TERA_CLIENT_DEFAULT_PASSWORD'),

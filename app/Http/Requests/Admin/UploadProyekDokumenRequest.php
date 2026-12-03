@@ -15,7 +15,7 @@ class UploadProyekDokumenRequest extends FormRequest
     {
         return [
             'jenis_dokumen' => 'required|string|max:100',
-            'file_dokumen'  => 'required|file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,webp|max:20480',
+            'file_dokumen'  => 'required|file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,webp|max:3072',
             'keterangan'    => 'nullable|string|max:255',
             'id_pembayaran' => 'nullable|exists:pembayaran_invoice,id_pembayaran',
         ];
@@ -25,7 +25,7 @@ class UploadProyekDokumenRequest extends FormRequest
     {
         return [
             'file_dokumen.mimes' => 'Format dokumen tidak diizinkan. Hanya menerima PDF, DOC/DOCX, XLS/XLSX, JPG, PNG, atau WEBP.',
-            'file_dokumen.max'   => 'Ukuran dokumen maksimal adalah 20MB.',
+            'file_dokumen.max'   => 'Ukuran dokumen/gambar maksimal adalah 3 MB agar server tetap ringan.',
         ];
     }
 }

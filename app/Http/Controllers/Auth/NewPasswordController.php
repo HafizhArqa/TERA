@@ -47,10 +47,20 @@ class NewPasswordController extends Controller
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user) use ($request) {
-                $user->forceFill([
+                $updates = [
                     'password'       => Hash::make($request->password),
                     'remember_token' => Str::random(60),
-                ])->save();
+                ];
+                if (Schema::hasColumn('users', 'failed_login_attempts')) {
+                    $updates['failed_login_attempts'] = 0;
+                }
+                if (Schema::hasColumn('users', 'login_locked_until')) {
+                    $updates['login_locked_until'] = null;
+                }
+                if (Schema::hasColumn('users', 'lockout_count')) {
+                    $updates['lockout_count'] = 0;
+                }
+                $user->forceFill($updates)->save();
 
                 if (Schema::hasTable('sessions')) {
                     DB::table('sessions')->where('user_id', $user->id_user)->delete();

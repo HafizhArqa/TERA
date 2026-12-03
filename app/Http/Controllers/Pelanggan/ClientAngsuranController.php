@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Pelanggan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pelanggan\StoreClientPaymentRequest;
 use App\Models\PembayaranDetail;
+use App\Models\PembayaranInvoice;
 use App\Models\ActivityLog;
 use App\Services\ClientPortalService;
 use App\Services\ProyekDocumentService;
+use App\Services\SchemaCompatibilityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ClientAngsuranController extends Controller
 {
@@ -136,6 +139,8 @@ class ClientAngsuranController extends Controller
         $targetReqId     = $invoice->id_request ?: ($invoice->kontrakSewa ? $invoice->kontrakSewa->id_request : null);
         $targetKontrakId = $invoice->id_kontrak ?: ($invoice->rentalRequest ? $invoice->rentalRequest->id_kontrak : null);
 
+        SchemaCompatibilityService::ensureInvoiceTaxColumns();
+
         DB::beginTransaction();
         try {
             $pathTransfer = null;
@@ -160,8 +165,23 @@ class ClientAngsuranController extends Controller
                 $refTransfer = $this->clientPortalService->generateTransferCode($invoice->id_pembayaran);
             }
 
+            // Terapkan potongan PPh 23 (2%) jika dipilih saat pembayaran dan belum terpotong di faktur
+            $pph23Potongan = (float) ($invoice->pph23_nominal ?? 0);
+            if ($request->boolean('potong_pph23') && (float) ($invoice->pph23_persen ?? 0) <= 0 && Schema::hasColumn('pembayaran_invoice', 'pph23_persen')) {
+                $newMode = ((float) ($invoice->ppn_persen ?? 0) > 0) ? 'ppn_11_pph23_2' : 'pph23_2';
+                $recalc = PembayaranInvoice::calculateTaxPayload($invoice->dpp_amount, $newMode);
+                $invoice->nominal_dasar = $recalc['nominal_dasar'];
+                $invoice->jenis_pajak   = $recalc['jenis_pajak'];
+                $invoice->ppn_persen    = $recalc['ppn_persen'];
+                $invoice->ppn_nominal   = $recalc['ppn_nominal'];
+                $invoice->pph23_persen  = $recalc['pph23_persen'];
+                $invoice->pph23_nominal = $recalc['pph23_nominal'];
+                $invoice->total_tagihan = $recalc['total_tagihan'];
+                $pph23Potongan = $recalc['pph23_nominal'];
+            }
+
             // Buat record rincian pembayaran dengan status 'Menunggu Verifikasi' agar Admin dapat memverifikasi
-            $detail = PembayaranDetail::create([
+            $detailPayload = [
                 'id_pembayaran'       => $invoice->id_pembayaran,
                 'tanggal_bayar'       => $validated['tanggal_bayar'],
                 'nominal_diterima'    => $validated['nominal_diterima'],
@@ -171,7 +191,11 @@ class ClientAngsuranController extends Controller
                 'catatan_admin'       => !empty($validated['catatan']) ? ('Catatan Klien: ' . $validated['catatan']) : 'Diunggah melalui Portal Klien TERA',
                 'file_bukti_transfer' => $pathTransfer,
                 'status_verifikasi'   => 'Menunggu Verifikasi',
-            ]);
+            ];
+            if (Schema::hasColumn('pembayaran_detail', 'pph23_potongan_nominal')) {
+                $detailPayload['pph23_potongan_nominal'] = $pph23Potongan;
+            }
+            $detail = PembayaranDetail::create($detailPayload);
 
             // Update metadata pada invoice induk
             $invoice->tgl_bayar    = $validated['tanggal_bayar'];

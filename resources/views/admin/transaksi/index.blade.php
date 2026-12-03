@@ -777,7 +777,7 @@
                         </span>
                     </div>
                     <p class="text-body-secondary small mb-0 mt-1">
-                        Sesuai ketentuan kontrak sewa: penalti biaya SLA dihitung sebesar <strong>(100% &minus; SLA Kontrak)</strong> dari tarif sewa bulanan dan memotong tagihan sewa secara proporsional.
+                        Sesuai ketentuan kontrak sewa PT Utama Telekomindo: batas toleransi downtime maksimal <strong>3%</strong> (standar kontrak default <strong>&ge; 97%</strong>). Nilai SLA &ge; standar kontrak (mis. 97,6%) <strong>tidak dikenakan denda</strong>; nilai di bawah standar kontrak (mis. 96% atau 95%) otomatis memotong biaya sewa sebesar <strong>(100% &minus; SLA)</strong> dan dapat dinilai langsung dari sisi klien.
                     </p>
                 </div>
             </header>
@@ -815,12 +815,17 @@
                                     </div>
                                 </td>
                                 <td class="text-center text-nowrap">
-                                    <span class="badge {{ $slaBadgeCls }} rounded-pill fw-bold" style="font-size: 0.73rem;">
+                                    <span class="badge {{ !empty($fin['kena_denda']) ? 'bg-danger-subtle' : ($fin['sla_persen'] < 100 ? 'bg-info-subtle' : 'bg-success-subtle') }} rounded-pill fw-bold" style="font-size: 0.73rem;">
                                         SLA {{ number_format($fin['sla_persen'], 1) }}%
                                     </span>
-                                    <div class="{{ $fin['penalti_persen'] > 0 ? 'text-danger fw-semibold' : 'text-body-secondary' }} mt-1" style="font-size: 0.71rem;">
-                                        Penalti: -{{ number_format($fin['penalti_persen'], 1) }}%{{ $fin['is_manual'] ? ' (Manual)' : '' }}
+                                    <div class="{{ !empty($fin['kena_denda']) ? 'text-danger fw-semibold' : 'text-body-secondary' }} mt-1" style="font-size: 0.71rem;">
+                                        Target &ge; {{ number_format($fin['sla_target_persen'] ?? 97, 1) }}% &bull; {{ !empty($fin['kena_denda']) ? 'Denda -' . number_format($fin['penalti_persen'], 1) . '%' : 'Aman (0%)' }}
                                     </div>
+                                    @if($sk->sla_evaluasi_klien_at)
+                                        <div class="text-primary mt-0.5" style="font-size: 0.68rem;">
+                                            <i class="bi bi-person-check me-0.5"></i>Dinilai klien {{ $sk->sla_evaluasi_klien_at->format('d/m H:i') }}
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="text-nowrap">
                                     @if($fin['potongan_bulanan'] > 0)
@@ -1107,18 +1112,29 @@
                                 <button type="button" class="btn-close shadow-none flex-shrink-0" data-bs-dismiss="modal" aria-label="Tutup"></button>
                             </div>
                             <div class="modal-body p-4">
-                                <div class="mb-3">
-                                    <label class="form-label fw-semibold small" for="inputSlaPersen{{ $sk->id_kontrak }}">Persentase SLA Kontrak (%) <span class="text-danger">*</span></label>
-                                    <div class="input-group">
-                                        <input type="number" id="inputSlaPersen{{ $sk->id_kontrak }}" name="sla_persen" step="0.1" min="50" max="100"
-                                               value="{{ $fin['sla_persen'] }}"
-                                               class="form-control fw-bold text-primary"
-                                               oninput="previewSlaKontrak({{ $sk->id_kontrak }}, this.value, {{ $fin['sewa_bulanan_dasar'] }}, {{ $fin['nilai_kontrak_dasar'] }})"
-                                               required>
-                                        <span class="input-group-text bg-light fw-bold">%</span>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label fw-semibold small" for="inputSlaTarget{{ $sk->id_kontrak }}">Standar Kontrak Min. (%)</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" id="inputSlaTarget{{ $sk->id_kontrak }}" name="sla_target_persen" step="0.1" min="80" max="100"
+                                                   value="{{ number_format($fin['sla_target_persen'] ?? 97.0, 1, '.', '') }}"
+                                                   class="form-control fw-bold"
+                                                   oninput="previewSlaKontrak({{ $sk->id_kontrak }}, document.getElementById('inputSlaPersen{{ $sk->id_kontrak }}').value, {{ $fin['sewa_bulanan_dasar'] }}, {{ $fin['nilai_kontrak_dasar'] }}, this.value)">
+                                            <span class="input-group-text bg-light fw-bold">%</span>
+                                        </div>
+                                        <div class="text-body-secondary mt-1" style="font-size: 0.69rem;">Default 97% (toleransi 3%).</div>
                                     </div>
-                                    <div class="text-body-secondary mt-1" style="font-size: 0.72rem;">
-                                        Rumus penalti: <strong>(100% &minus; SLA Kontrak)</strong> &times; tarif sewa dasar. Rentang 50% – 100%.
+                                    <div class="col-6">
+                                        <label class="form-label fw-semibold small" for="inputSlaPersen{{ $sk->id_kontrak }}">SLA Aktual Kontrak (%) <span class="text-danger">*</span></label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" id="inputSlaPersen{{ $sk->id_kontrak }}" name="sla_persen" step="0.1" min="50" max="100"
+                                                   value="{{ $fin['sla_persen'] }}"
+                                                   class="form-control fw-bold text-primary"
+                                                   oninput="previewSlaKontrak({{ $sk->id_kontrak }}, this.value, {{ $fin['sewa_bulanan_dasar'] }}, {{ $fin['nilai_kontrak_dasar'] }}, document.getElementById('inputSlaTarget{{ $sk->id_kontrak }}').value)"
+                                                   required>
+                                            <span class="input-group-text bg-light fw-bold">%</span>
+                                        </div>
+                                        <div class="text-body-secondary mt-1" style="font-size: 0.69rem;">Kena denda bila &lt; standar kontrak.</div>
                                     </div>
                                 </div>
 
@@ -2878,12 +2894,15 @@ function openMenangModal(id, nomor, klien) {
     modal.show();
 }
 
-// 7. Preview Live Perhitungan Biaya & Penalti SLA per Kontrak
-function previewSlaKontrak(id, val, baseBulanan, baseTotal) {
+// 7. Preview Live Perhitungan Biaya & Penalti SLA per Kontrak (Batas Toleransi 3% / Target Kontrak)
+function previewSlaKontrak(id, val, baseBulanan, baseTotal, targetVal = 97) {
     const raw = parseFloat(val);
     const pct = Number.isFinite(raw) ? Math.max(50, Math.min(100, raw)) : 100;
-    const penalti = Math.max(0, Math.round((100 - pct) * 10) / 10);
-    const factor = pct / 100;
+    const rawTarget = parseFloat(targetVal);
+    const target = Number.isFinite(rawTarget) ? Math.max(80, Math.min(100, rawTarget)) : 97;
+    const kenaDenda = pct < target;
+    const penalti = kenaDenda ? Math.max(0, Math.round((100 - pct) * 10) / 10) : 0;
+    const factor = kenaDenda ? (pct / 100) : 1;
     const efektifBln = Math.round(baseBulanan * factor);
     const potonganBln = Math.max(0, Math.round(baseBulanan - efektifBln));
     const efektifTot = Math.round(baseTotal * factor);
@@ -2892,7 +2911,7 @@ function previewSlaKontrak(id, val, baseBulanan, baseTotal) {
     const elPot = document.getElementById('prevPotonganBln' + id);
     const elEfBln = document.getElementById('prevEfektifBln' + id);
     const elEfTot = document.getElementById('prevEfektifTot' + id);
-    if (elPen) elPen.textContent = '-' + penalti.toFixed(1) + '%';
+    if (elPen) elPen.textContent = kenaDenda ? ('-' + penalti.toFixed(1) + '%') : '0.0% (Aman <= Toleransi)';
     if (elPot) elPot.textContent = '-Rp ' + potonganBln.toLocaleString('id-ID') + ' / bln';
     if (elEfBln) elEfBln.textContent = 'Rp ' + efektifBln.toLocaleString('id-ID') + ' / bln';
     if (elEfTot) elEfTot.textContent = 'Rp ' + efektifTot.toLocaleString('id-ID');

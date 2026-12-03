@@ -208,22 +208,22 @@ test('default admin migration requires env password with zero hardcoded fallback
     $migration = require database_path('migrations/2026_11_28_000002_ensure_default_admin_user_exists.php');
 
     // 1. Jika env kosong, tidak boleh ada password hardcoded yang membuat akun admin otomatis
-    User::where('email', 'admin@tera.com')->delete();
+    User::whereIn('email', ['admin@tera.com', 'admin.utel@tera.com'])->delete();
     config()->set('tera.default_admin_password', null);
     $migration->up();
-    expect(User::where('email', 'admin@tera.com')->first())->toBeNull();
+    expect(User::where('email', 'admin.utel@tera.com')->first())->toBeNull();
 
     // 2. Jika TERA_ADMIN_DEFAULT_PASSWORD diset di .env, migrasi otomatis mendaftarkan admin & bisa login
     config()->set('tera.default_admin_password', 'EnvOnlyAdmin#2026');
     $migration->up();
 
-    $admin = User::where('email', 'admin@tera.com')->first();
+    $admin = User::where('email', 'admin.utel@tera.com')->first();
     expect($admin)->not->toBeNull();
     expect($admin->username)->toBe('admin');
     expect($admin->role)->toBe('Admin');
 
     $this->post('/login', [
-        'login'    => 'admin@tera.com',
+        'login'    => 'admin.utel@tera.com',
         'password' => 'EnvOnlyAdmin#2026',
     ])->assertRedirect(route('admin.dashboard'));
 

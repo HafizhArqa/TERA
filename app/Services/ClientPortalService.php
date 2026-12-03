@@ -464,7 +464,7 @@ class ClientPortalService
         $msg  = "*PENGAJUAN TRANSAKSI BARU - TERA CLIENT PORTAL*\n";
         $msg .= "*PT UTAMA TELEKOMINDO*\n";
         $msg .= "--------------------------------------------------\n\n";
-        $msg .= "Halo Tim Sales & Admin *PT Utama Telekomindo*,\n";
+        $msg .= "Yth. Bapak/Ibu *Direktur / CEO PT Utama Telekomindo*,\n";
         $msg .= "Kami telah mengajukan permohonan *{$tipeTransaksi}* perangkat melalui Portal Klien TERA dengan rincian berikut:\n\n";
         $msg .= "• *No. Pengajuan* : {$req->nomor_request}\n";
         $msg .= "• *Perusahaan*    : {$namaPt}\n";
@@ -521,12 +521,21 @@ class ClientPortalService
         $msg  = "*KONFIRMASI PEMBAYARAN INVOICE - TERA PORTAL*\n";
         $msg .= "*PT UTAMA TELEKOMINDO*\n";
         $msg .= "--------------------------------------------------\n\n";
-        $msg .= "Halo Tim Finance & Billing *PT Utama Telekomindo*,\n";
+        $msg .= "Yth. Bapak/Ibu *Direktur / CEO PT Utama Telekomindo*,\n";
         $msg .= "Kami mengonfirmasi telah melakukan pembayaran tagihan dengan rincian berikut:\n\n";
         $msg .= "• *No. Invoice*      : {$invoice->nomor_invoice}\n";
         $msg .= "• *No. Kontrak/Req*  : {$noKontrak}\n";
         $msg .= "• *Perusahaan Mitra* : {$namaPt}\n";
         $msg .= "• *Periode Tagihan*  : " . ($invoice->periode_tagihan ?: $invoice->tipe) . "\n";
+        if ((float) ($invoice->ppn_persen ?? 0) > 0 || (float) ($invoice->pph23_persen ?? 0) > 0) {
+            $msg .= "• *DPP (Dasar)*      : Rp " . number_format($invoice->dpp_amount, 0, ',', '.') . "\n";
+            if ((float) ($invoice->ppn_persen ?? 0) > 0) {
+                $msg .= "• *PPN 11%*          : +Rp " . number_format((float) $invoice->ppn_nominal, 0, ',', '.') . "\n";
+            }
+            if ((float) ($invoice->pph23_persen ?? 0) > 0) {
+                $msg .= "• *Potongan PPh 23 (2%)* : -Rp " . number_format((float) $invoice->pph23_nominal, 0, ',', '.') . "\n";
+            }
+        }
         $msg .= "• *Nominal Dibayar*  : *Rp {$nominal}*\n";
         $msg .= "• *Metode / Bank*    : {$bank}\n";
         $msg .= "• *Tanggal Bayar*    : {$tgl}\n";
@@ -537,5 +546,44 @@ class ClientPortalService
         $msg .= "*{$namaPt}*";
 
         return WhatsAppNotificationService::getClickToChatUrl($adminWa, $msg);
+    }
+
+    /**
+     * Buat URL WhatsApp notifikasi evaluasi kinerja SLA PT dari Mitra Klien ke Direktur / CEO U-TEL (+62 815-9507-569).
+     */
+    public static function generateSlaEvaluationWhatsAppUrl(KontrakSewa $kontrak, array $fin, ?string $catatan = null): string
+    {
+        $directorWa = config('tera.admin_wa_number', '+62 815-9507-569');
+        $pelanggan = $kontrak->pelanggan;
+        $namaPt = $pelanggan ? $pelanggan->nama_perusahaan : 'Mitra Pelanggan';
+        $picNama = $pelanggan ? ($pelanggan->pic_nama ?: 'PIC Mitra') : 'PIC Mitra';
+
+        $slaPct = number_format((float) ($fin['sla_persen'] ?? 100), 1);
+        $targetPct = number_format((float) ($fin['sla_target_persen'] ?? 97), 1);
+        $penaltiPct = number_format((float) ($fin['penalti_persen'] ?? 0), 1);
+        $potonganBln = number_format((float) ($fin['potongan_bulanan'] ?? 0), 0, ',', '.');
+        $efektifBln = number_format((float) ($fin['sewa_bulanan_efektif'] ?? 0), 0, ',', '.');
+        $statusDenda = !empty($fin['kena_denda'])
+            ? "KENA SANKSI DENDA SLA (-{$penaltiPct}% / -Rp {$potonganBln} per bulan)"
+            : "MEMENUHI KONTRAK (Toleransi <= 3%, Denda Rp 0)";
+
+        $msg  = "*NOTIFIKASI EVALUASI KINERJA SLA KONTRAK - TERA*\n";
+        $msg .= "*PT UTAMA TELEKOMINDO*\n";
+        $msg .= "--------------------------------------------------\n\n";
+        $msg .= "Yth. Bapak/Ibu *Direktur / CEO PT Utama Telekomindo*,\n";
+        $msg .= "Mitra *{$namaPt}* telah mengirimkan penilaian kinerja layanan SLA berdasarkan standar kontrak:\n\n";
+        $msg .= "• *No. Kontrak*      : {$kontrak->nomor_kontrak}\n";
+        $msg .= "• *Standar Kontrak*  : Minimal {$targetPct}% (Toleransi 3%)\n";
+        $msg .= "• *Penilaian Klien*  : *{$slaPct}%*\n";
+        $msg .= "• *Status Sanksi*    : *{$statusDenda}*\n";
+        $msg .= "• *Sewa Efektif/Bln* : Rp {$efektifBln}\n";
+        if (!empty($catatan)) {
+            $msg .= "• *Catatan Mitra*    : {$catatan}\n";
+        }
+        $msg .= "\nSilakan tinjau detailnya pada menu *Transaksi -> Monitoring SLA* di Admin TERA.\n\n";
+        $msg .= "Hormat kami,\n";
+        $msg .= "*{$picNama}* ({$namaPt})";
+
+        return WhatsAppNotificationService::getClickToChatUrl($directorWa, $msg);
     }
 }

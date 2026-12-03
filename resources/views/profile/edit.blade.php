@@ -134,7 +134,6 @@
             </span>
             <div>
                 <h1 class="h4 fw-bold text-dark mb-0" style="letter-spacing: -0.02em;">Pengaturan Profil Akun</h1>
-                <p class="text-body-secondary small mb-0 mt-1">Kelola identitas akun, data legalitas perusahaan mitra (NPWP), dan keamanan kata sandi Anda.</p>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">

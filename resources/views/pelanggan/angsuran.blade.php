@@ -13,8 +13,7 @@
     <!-- Clean Page Header -->
     <div class="cp-page-header">
         <div>
-            <h1 class="cp-page-title">Tracking Angsuran</h1>
-            <p class="cp-page-subtitle">Pantau faktur tagihan kontrak, tanggal jatuh tempo, dan unggah bukti pembayaran Anda.</p>
+            <h1 class="cp-page-title mb-0">Tracking Angsuran</h1>
         </div>
         <a href="{{ route('pelanggan.penyewaan.history') }}" class="btn btn-outline-primary rounded-pill px-3.5 py-2 fw-semibold">
             <i class="bi bi-clock-history me-1"></i> Riwayat Transaksi
@@ -177,7 +176,6 @@
                                 {{ $invoices->count() }} Faktur
                             </span>
                         </div>
-                        <p class="text-body-secondary small mb-0 mt-0.5">Jadwal pembayaran kontrak sewa, status verifikasi admin, dan unggah bukti transfer.</p>
                     </div>
                 </div>
 

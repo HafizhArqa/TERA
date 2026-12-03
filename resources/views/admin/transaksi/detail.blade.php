@@ -572,7 +572,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-building-fill"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Informasi Pelanggan &amp; Site</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Identitas mitra &amp; lokasi operasional lapangan</div>
                                 </div>
                             </div>
                         </header>
@@ -628,7 +627,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-file-earmark-check-fill"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Status Kontrak &amp; Operasional</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Detail perjanjian, periode sewa, dan unit terpasang</div>
                                 </div>
                             </div>
                             @if($proyek->kontrak)
@@ -727,7 +725,6 @@
                                     {{ $proyek->items->count() }} Jenis
                                 </span>
                             </div>
-                            <div class="text-body-secondary" style="font-size: 0.74rem;">Perangkat kontrak utama dan adendum berjalan</div>
                         </div>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-3 fw-semibold" onclick="document.getElementById('kontrak-tab').click()">
@@ -824,7 +821,6 @@
                                     <span class="proyek-head-icon"><i class="bi bi-file-earmark-text-fill"></i></span>
                                     <div>
                                         <h2 class="h6 fw-bold text-dark mb-0">1. Penawaran Harga Komersial</h2>
-                                        <div class="text-body-secondary" style="font-size: 0.74rem;">Nomor surat, masa berlaku, dan nilai penawaran</div>
                                     </div>
                                 </div>
                             </header>
@@ -871,7 +867,6 @@
                                     <span class="proyek-head-icon"><i class="bi bi-trophy-fill"></i></span>
                                     <div>
                                         <h2 class="h6 fw-bold text-dark mb-0">2. Status Tender &amp; Pemenang</h2>
-                                        <div class="text-body-secondary" style="font-size: 0.74rem;">Hasil evaluasi lelang dan dokumen penawaran final</div>
                                     </div>
                                 </div>
                             </header>
@@ -953,7 +948,6 @@
                                     <span class="proyek-head-icon"><i class="bi bi-tools"></i></span>
                                     <div>
                                         <h2 class="h6 fw-bold text-dark mb-0">Jadwal &amp; Catatan Instalasi</h2>
-                                        <div class="text-body-secondary" style="font-size: 0.74rem;">Pelaksanaan pengiriman, pemasangan site, dan unggah BAST</div>
                                     </div>
                                 </div>
                             </header>
@@ -1008,7 +1002,6 @@
                                     <span class="proyek-head-icon"><i class="bi bi-list-check"></i></span>
                                     <div>
                                         <h2 class="h6 fw-bold text-dark mb-0">Checklist Commissioning</h2>
-                                        <div class="text-body-secondary" style="font-size: 0.74rem;">Standar uji terima teknis (ATP) di lokasi site</div>
                                     </div>
                                 </div>
                             </header>
@@ -1039,7 +1032,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-file-earmark-check-fill"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Penerbitan Kontrak Resmi</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Kelola periode, durasi, dan nilai kontrak berjalan</div>
                                 </div>
                             </div>
                         </header>
@@ -1223,7 +1215,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-file-earmark-plus-fill"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Adendum Kontrak Berjalan</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Penambahan unit di tengah kontrak aktif tanpa membuat kontrak baru</div>
                                 </div>
                             </div>
                         </header>
@@ -1328,7 +1319,6 @@
                             <span class="proyek-head-icon"><i class="bi bi-plus-circle-fill"></i></span>
                             <div>
                                 <h3 class="h6 fw-bold text-dark mb-0">Formulir Draft Invoice Baru</h3>
-                                <div class="text-body-secondary" style="font-size: 0.74rem;">Buat tagihan bulanan, termin, OTC, atau pelunasan</div>
                             </div>
                         </div>
                     </header>
@@ -1398,7 +1388,6 @@
                                 <h2 class="h6 fw-bold text-dark mb-0">Daftar Faktur Tagihan</h2>
                                 <span class="badge bg-primary text-white rounded-pill px-2.5 py-0.5 fw-semibold" style="font-size: 0.72rem;">{{ $invoices->count() }} Faktur</span>
                             </div>
-                            <div class="text-body-secondary" style="font-size: 0.74rem;">Kelola penerbitan invoice, notifikasi tempo, dan pencatatan pembayaran</div>
                         </div>
                     </div>
                     <button type="button" class="btn btn-sm btn-primary rounded-3 px-3 py-1.5 fw-semibold shadow-sm" data-bs-toggle="collapse" data-bs-target="#collapseBuatInvoice">
@@ -1460,37 +1449,34 @@
                                     <td class="text-end fw-bold text-danger text-nowrap">Rp {{ number_format($inv->sisa_tagihan, 0, ',', '.') }}</td>
                                     <td><span class="badge {{ $inv->status_badge }} rounded-pill">{{ $inv->status_bayar }}</span></td>
                                     <td class="pe-3 text-end text-nowrap">
-                                        <div class="d-inline-flex align-items-center justify-content-end gap-1 flex-nowrap">
+                                        <div class="d-inline-flex align-items-center justify-content-end gap-2">
                                             @if($inv->status_bayar === 'Draft')
                                                 <form action="{{ route('admin.proyek.invoice.terbitkan', ['id' => $proyek->id_request, 'inv' => $inv->id_pembayaran]) }}" method="POST" class="d-inline" onsubmit="return confirm('Terbitkan invoice ini?');">
                                                     @csrf
                                                     @method('PATCH')
-                                                    <button type="submit" class="btn btn-sm btn-success fw-semibold px-2.5 py-1">Terbitkan</button>
+                                                    <button type="submit" class="action-btn action-btn-success" title="Terbitkan Invoice">
+                                                        <i class="bi bi-send-check-fill"></i>
+                                                    </button>
                                                 </form>
-                                                <button type="button" class="btn btn-sm btn-outline-success px-2 py-1" title="Catat Bayar" onclick="bukaModalBayar({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', {{ $inv->sisa_tagihan }})">
-                                                    <i class="bi bi-cash"></i>
-                                                </button>
-                                            @else
-                                                <button type="button" class="btn btn-sm btn-outline-primary fw-semibold px-2.5 py-1" onclick="bukaModalBayar({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', {{ $inv->sisa_tagihan }})">
-                                                    Catat Bayar
-                                                </button>
-                                            @endif
-                                            @if($inv->status_bayar !== 'Lunas' && $inv->status_bayar !== 'Draft' && $inv->status_bayar !== 'Dibatalkan')
+                                            @elseif($inv->status_bayar !== 'Lunas' && $inv->status_bayar !== 'Dibatalkan')
                                                 <form action="{{ route('admin.invoice.notifikasi.kirim', $inv->id_pembayaran) }}" method="POST" class="d-inline" onsubmit="return confirm('Kirim notifikasi tempo ke Email & WA mitra?');">
                                                     @csrf
                                                     <input type="hidden" name="email_klien" value="{{ $proyek->pelanggan && $proyek->pelanggan->pic_email ? $proyek->pelanggan->pic_email : '' }}">
                                                     <input type="hidden" name="wa_klien" value="{{ $proyek->pelanggan && $proyek->pelanggan->pic_telepon ? $proyek->pelanggan->pic_telepon : '' }}">
                                                     <input type="hidden" name="channel" value="all">
-                                                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark px-2 py-1" title="Kirim Notifikasi Tempo">
+                                                    <button type="submit" class="action-btn action-btn-notif" title="Kirim Notifikasi Jatuh Tempo (Email &amp; WhatsApp)">
                                                         <i class="bi bi-bell-fill"></i>
                                                     </button>
                                                 </form>
                                             @endif
-                                            <button type="button" class="btn btn-sm btn-outline-secondary px-2 py-1" title="Edit Tagihan" onclick='openEditInvoiceModal(@json($inv))'>
-                                                <i class="bi bi-pencil-fill text-primary"></i>
+                                            <button type="button" class="action-btn action-btn-detail" title="Catat Pembayaran" onclick="bukaModalBayar({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', {{ $inv->sisa_tagihan }})">
+                                                <i class="bi bi-cash-coin"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger px-2 py-1" title="Hapus Tagihan" onclick="openHapusInvoiceModal({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', 'Rp {{ number_format($inv->total_tagihan, 0, ',', '.') }}')">
-                                                <i class="bi bi-trash-fill"></i>
+                                            <button type="button" class="action-btn action-btn-edit" title="Edit Tagihan" onclick='openEditInvoiceModal(@json($inv))'>
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button type="button" class="action-btn action-btn-delete" title="Hapus Tagihan" onclick="openHapusInvoiceModal({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', 'Rp {{ number_format($inv->total_tagihan, 0, ',', '.') }}')">
+                                                <i class="bi bi-trash"></i>
                                             </button>
                                         </div>
                                     </td>
@@ -1514,7 +1500,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-cash-coin"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Catat Penerimaan Pembayaran</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Verifikasi transfer &amp; pelunasan invoice mitra</div>
                                 </div>
                             </div>
                         </header>
@@ -1600,7 +1585,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-journal-check"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Histori Pembayaran Diterima</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Riwayat bukti transfer masuk &amp; status verifikasi</div>
                                 </div>
                             </div>
                         </header>
@@ -1690,7 +1674,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-folder2-open"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Repository Dokumen Proyek</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Arsip surat penawaran, kontrak bertandatangan, PO, BAST, dan bukti bayar</div>
                                 </div>
                             </div>
                             <button type="button" class="btn btn-sm btn-primary rounded-3 px-3 fw-semibold" data-bs-toggle="collapse" data-bs-target="#collapseUploadDok">
@@ -1785,7 +1768,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-activity"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Log Aktivitas Proyek</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Jejak kronologis seluruh perubahan proyek</div>
                                 </div>
                             </div>
                         </header>
@@ -1818,7 +1800,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-flag-fill"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Penyelesaian Sewa &amp; Pembongkaran</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Catat pengembalian perangkat &amp; berita acara pembongkaran</div>
                                 </div>
                             </div>
                         </header>
@@ -1928,7 +1909,6 @@
                                 <span class="proyek-head-icon"><i class="bi bi-arrow-repeat"></i></span>
                                 <div>
                                     <h2 class="h6 fw-bold text-dark mb-0">Dampak Penyelesaian &amp; Opsi Renewal</h2>
-                                    <div class="text-body-secondary" style="font-size: 0.74rem;">Otomatisasi status aset atau perpanjangan kontrak baru</div>
                                 </div>
                             </div>
                         </header>

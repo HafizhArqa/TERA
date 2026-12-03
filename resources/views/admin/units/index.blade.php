@@ -186,7 +186,6 @@
                         {{ number_format($totalUnit) }} Model Aktif
                     </span>
                 </div>
-                <p class="text-body-secondary small mb-0 mt-1">Manajemen inventaris peralatan telekomunikasi, visibilitas katalog, dan sinkronisasi stok real-time.</p>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
@@ -309,7 +308,6 @@
                                 {{ number_format($units->total()) }} Unit
                             </span>
                         </div>
-                        <p class="text-body-secondary small mb-0 mt-0.5">Katalog perangkat telekomunikasi, ketersediaan stok, dan status sewa aktif.</p>
                     </div>
                 </div>
 

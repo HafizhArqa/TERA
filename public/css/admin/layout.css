@@ -1228,6 +1228,15 @@ input[type="password"]::-webkit-contacts-auto-fill-button {
 .action-btn-edit { color: #d97706; }
 .action-btn-edit:hover { background: #f59e0b; color: #fff; border-color: #f59e0b; box-shadow: 0 4px 10px rgba(245,158,11,0.28); }
 
+.action-btn-delete { color: #dc2626; }
+.action-btn-delete:hover { background: #dc2626; color: #fff; border-color: #dc2626; box-shadow: 0 4px 10px rgba(220,38,38,0.28); }
+
+.action-btn-notif { color: #dc2626; background: #fff5f5; border-color: #fecaca; }
+.action-btn-notif:hover { background: #dc2626; color: #fff; border-color: #dc2626; box-shadow: 0 4px 10px rgba(220,38,38,0.28); }
+
+.action-btn-success { color: #16a34a; background: #f0fdf4; border-color: #bbf7d0; }
+.action-btn-success:hover { background: #16a34a; color: #fff; border-color: #16a34a; box-shadow: 0 4px 10px rgba(22,163,74,0.28); }
+
 /* ── Unified White-Surface Badge Spans & Filter Pills (Admin) ── */
 .badge.bg-primary-subtle,
 .badge.bg-success-subtle,

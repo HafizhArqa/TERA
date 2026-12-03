@@ -20,19 +20,19 @@
         print-color-adjust: exact !important;
     }
 
-    /* ── Screen-Only Floating Preview Toolbar ── */
+    /* ── Screen-Only Floating Preview Toolbar (1 Baris Sejajar Lurus di Desktop) ── */
     .pdf-screen-toolbar {
         position: sticky;
         top: 0;
         z-index: 100;
         background-color: #00174B;
         color: #ffffff;
-        padding: 10px 18px;
+        padding: 10px 16px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
+        gap: 10px;
+        flex-wrap: nowrap;
         border-bottom: 2px solid #2563eb;
         box-shadow: 0 4px 16px rgba(0, 23, 75, 0.25);
         font-family: 'Inter', Arial, sans-serif;
@@ -42,24 +42,24 @@
     .pdf-toolbar-left {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         min-width: 0;
-        flex: 1 1 auto;
+        flex: 0 1 auto;
     }
 
     .pdf-toolbar-brand {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         min-width: 0;
     }
 
     .pdf-toolbar-logo-bg {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
         background-color: #ffffff;
-        padding: 4px;
+        padding: 3px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -68,69 +68,58 @@
     }
 
     .pdf-toolbar-brand img {
-        height: 22px;
+        height: 20px;
         width: auto;
         display: block;
         object-fit: contain;
     }
 
     .pdf-toolbar-title {
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 700;
         letter-spacing: 0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .pdf-toolbar-sub {
-        font-size: 11px;
+        font-size: 10.5px;
         color: #bfdbfe;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .pdf-toolbar-actions {
         display: flex;
         align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-        max-width: 100%;
+        justify-content: flex-end;
+        gap: 6px;
+        flex-wrap: nowrap;
+        margin-left: auto;
+        flex-shrink: 0;
     }
 
     .pdf-toolbar-filter-form {
         display: flex;
         align-items: center;
         gap: 6px;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         margin: 0;
-        max-width: 100%;
     }
 
     .pdf-toolbar-select {
-        height: 36px;
-        padding: 0 10px;
+        height: 34px;
+        padding: 0 8px;
         border-radius: 8px;
         border: 1px solid rgba(255, 255, 255, 0.28);
         background-color: #0a2564;
         color: #ffffff;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 500;
-        min-width: 145px;
-        max-width: 230px;
-    }
-
-    @media (max-width: 767.98px) {
-        .pdf-screen-toolbar {
-            padding: 10px 12px;
-        }
-        .pdf-toolbar-select {
-            min-width: 0;
-            max-width: 100%;
-            flex: 1 1 140px;
-        }
-        .pdf-sheet {
-            width: 100%;
-            min-height: auto;
-            margin: 12px auto;
-            padding: 14px;
-            overflow-x: auto;
-        }
+        min-width: 0;
+        max-width: 155px;
     }
 
     .pdf-toolbar-select option {
@@ -142,15 +131,50 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        height: 36px;
-        padding: 0 14px;
+        height: 34px;
+        padding: 0 12px;
         border-radius: 8px;
-        font-size: 12.5px;
+        font-size: 12px;
         font-weight: 600;
         text-decoration: none;
         cursor: pointer;
         border: 1px solid transparent;
         transition: opacity 0.15s ease;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    @media (max-width: 1220px) {
+        .pdf-toolbar-brand {
+            display: none;
+        }
+    }
+
+    @media (max-width: 860px) {
+        .pdf-screen-toolbar {
+            padding: 10px 12px;
+            flex-wrap: wrap;
+        }
+        .pdf-toolbar-actions {
+            width: 100%;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+        .pdf-toolbar-filter-form {
+            flex-wrap: wrap;
+            flex: 1 1 auto;
+        }
+        .pdf-toolbar-select {
+            max-width: 100%;
+            flex: 1 1 130px;
+        }
+        .pdf-sheet {
+            width: 100%;
+            min-height: auto;
+            margin: 12px auto;
+            padding: 14px;
+            overflow-x: auto;
+        }
     }
 
     .pdf-btn:hover {

@@ -12,13 +12,10 @@
     <!-- Page Header (Identik dengan Pelanggan Korporat & Kelola Unit) -->
     <header class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3 pb-3 mb-4 border-bottom">
         <div class="flex-grow-1 min-w-0">
-            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
                 <h1 class="h4 fw-semibold mb-0">Monitoring Angsuran &amp; Piutang Sewa</h1>
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-0.5" style="font-size: 0.75rem;">Keuangan B2B</span>
             </div>
-            <p class="text-body-secondary small mb-0">
-                Pusat pengawasan tagihan B2B PT Utama Telekomindo: Invoice Sewa Bulanan, Biaya Instalasi (OTC), dan Pelunasan Kontrak.
-            </p>
         </div>
         <div class="d-flex align-items-center justify-content-end gap-2 flex-shrink-0 ms-auto flex-wrap flex-sm-nowrap">
             <a href="{{ route('admin.transaksi.index') }}" class="btn btn-outline-secondary fw-semibold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2 text-nowrap flex-shrink-0" style="font-size: 0.875rem;">
@@ -147,7 +144,6 @@
                                 {{ number_format($invoices->total()) }} Faktur
                             </span>
                         </div>
-                        <p class="text-body-secondary small mb-0 mt-0.5">Monitoring status pelunasan sewa bulanan, instalasi (OTC), dan penagihan piutang mitra.</p>
                     </div>
                 </div>
 
@@ -193,8 +189,8 @@
                     </div>
 
                     <!-- Dropdown Tipe -->
-                    <div class="d-flex align-items-center gap-2 ps-lg-2 border-start">
-                        <label for="selectFilterTipe" class="small fw-bold text-dark text-nowrap d-flex align-items-center mb-0 ms-lg-1" style="font-size: 0.78rem;">
+                    <div class="d-flex align-items-center gap-2">
+                        <label for="selectFilterTipe" class="small fw-bold text-dark text-nowrap d-flex align-items-center mb-0" style="font-size: 0.78rem;">
                             <i class="bi bi-tag-fill text-primary me-1.5"></i>Tipe:
                         </label>
                         <select name="tipe" id="selectFilterTipe" class="form-select form-select-sm rounded-3 fw-semibold text-secondary shadow-xs" style="font-size: 0.82rem; height: 38px; min-width: 160px; border-color: #cbd5e1;" onchange="this.form.submit()">

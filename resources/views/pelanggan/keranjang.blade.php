@@ -6,8 +6,7 @@
     <!-- Clean Page Header -->
     <div class="cp-page-header">
         <div>
-            <h1 class="cp-page-title">Keranjang &amp; Ajukan Sewa</h1>
-            <p class="cp-page-subtitle">Atur jumlah perangkat, durasi kontrak, dan kirim permohonan ke tim Admin TERA.</p>
+            <h1 class="cp-page-title mb-0">Keranjang &amp; Ajukan Sewa</h1>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <a href="{{ route('pelanggan.unit.index') }}" class="btn btn-outline-primary rounded-pill px-3.5 py-2 fw-semibold">
@@ -195,8 +194,7 @@
             <!-- Right Column: Sticky Checkout Form -->
             <div class="col-lg-5">
                 <div class="cp-card p-4" style="position: sticky; top: 84px;">
-                    <h2 class="cp-card-title mb-1">Formulir Pengajuan</h2>
-                    <p class="cp-card-sub mb-3 pb-3 border-bottom">Lengkapi detail kontrak untuk diteruskan ke Admin TERA.</p>
+                    <h2 class="cp-card-title mb-3 pb-3 border-bottom">Formulir Pengajuan</h2>
 
                     <form action="{{ route('pelanggan.permintaan.store') }}" method="POST" id="formCheckoutPelanggan">
                         @csrf

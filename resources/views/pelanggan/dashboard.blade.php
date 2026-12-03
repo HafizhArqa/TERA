@@ -109,7 +109,7 @@
                 </div>
                 <h1 class="cp-hero-title">Selamat Datang, {{ $namaKlienBanner }}</h1>
                 <p class="cp-hero-sub">
-                    <strong>{{ $namaPtBanner }}</strong> &mdash; Pantau perangkat sewa, jadwal angsuran, dan status pengajuan kontrak Anda dalam satu layar.
+                    <strong>{{ $namaPtBanner }}</strong>
                 </p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
@@ -247,8 +247,7 @@
     <section class="mb-4" aria-label="Perangkat Siap Sewa">
         <div class="cp-section-head">
             <div>
-                <h2 class="cp-section-title">Perangkat Siap Sewa</h2>
-                <p class="cp-section-sub">Stok perangkat radio pilihan yang siap dikirim dari gudang TERA.</p>
+                <h2 class="cp-section-title mb-0">Perangkat Siap Sewa</h2>
             </div>
             <a href="{{ route('pelanggan.unit.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                 Lihat Semua Katalog <i class="bi bi-arrow-right ms-1"></i>
@@ -328,7 +327,6 @@
                                 {{ $requests->count() }} Total
                             </span>
                         </div>
-                        <p class="text-body-secondary small mb-0 mt-0.5">Daftar pengajuan sewa dan kontrak aktif terbaru Anda.</p>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">

@@ -302,13 +302,10 @@
 
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
         <div class="min-w-0">
-            <h1 class="h3 fw-bold text-dark mb-1 d-flex align-items-center flex-wrap gap-2">
+            <h1 class="h3 fw-bold text-dark mb-0 d-flex align-items-center flex-wrap gap-2">
                 <span>Transaksi PT Utama Telekomindo</span>
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill fs-6 px-3 py-1">B2B Portal</span>
             </h1>
-            <p class="text-secondary small mb-0">
-                Pusat kendali transaksi komersial B2B: Sewa Perangkat (Rental 1–5 thn), Penjualan Lepas, dan Skema Kredit Korporat.
-            </p>
         </div>
 
         <a href="{{ route('admin.transaksi.create') }}"
@@ -665,10 +662,7 @@
         {{-- ── Monitoring SLA (Terintegrasi di Transaksi Sewa) ── --}}
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
             <div class="min-w-0">
-                <h2 class="h5 fw-bold text-dark mb-1">Monitoring SLA</h2>
-                <p class="text-body-secondary small mb-0">
-                    Service Level Agreement yang terhubung antara Portal Klien, kontrak sewa, dan Tim Teknis PT Utama Telekomindo.
-                </p>
+                <h2 class="h5 fw-bold text-dark mb-0">Monitoring SLA</h2>
             </div>
             <div class="d-flex flex-row align-items-center gap-2 flex-wrap flex-md-nowrap flex-shrink-0 sla-header-actions">
                 <form action="{{ route('admin.sla.sync') }}" method="POST" class="m-0 flex-shrink-0">
@@ -872,9 +866,6 @@
             <header class="card-header bg-white p-3 px-4 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
                 <div>
                     <h2 class="h6 fw-bold text-dark mb-0">Kebijakan &amp; Target SLA</h2>
-                    <p class="text-body-secondary small mb-0 mt-1">
-                        Perubahan target respon, batas waktu penyelesaian, dan jaminan tukar unit diterapkan ke perhitungan tenggat &amp; Portal Klien.
-                    </p>
                 </div>
             </header>
             <div class="card-body p-3 px-4 bg-light bg-opacity-50">
@@ -942,9 +933,6 @@
                                 {{ $slaTickets->count() }} Tiket
                             </span>
                         </div>
-                        <p class="text-body-secondary small mb-0 mt-1">
-                            Laporan gangguan klien &amp; permintaan tukar unit 1&times;24 jam dengan eskalasi dan countdown SLA otomatis.
-                        </p>
                     </div>
 
                     <form action="{{ route('admin.transaksi.index') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2 m-0 sla-filter-form">

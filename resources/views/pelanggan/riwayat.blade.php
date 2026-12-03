@@ -6,8 +6,7 @@
     <!-- Clean Page Header -->
     <div class="cp-page-header">
         <div>
-            <h1 class="cp-page-title">Riwayat Transaksi</h1>
-            <p class="cp-page-subtitle">Pantau seluruh pengajuan sewa, penawaran, kontrak perangkat radio, serta jaminan &amp; performa SLA Anda.</p>
+            <h1 class="cp-page-title mb-0">Riwayat Transaksi</h1>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
             @if(!empty($hasActiveSlaContract) || $allSlaTickets->isNotEmpty())
@@ -134,7 +133,6 @@
                                 {{ $requests->count() }} Transaksi
                             </span>
                         </div>
-                        <p class="text-body-secondary small mb-0 mt-0.5">Rekam jejak pengajuan sewa, penawaran resmi, instalasi, hingga kontrak aktif.</p>
                     </div>
                 </div>
 
@@ -376,7 +374,6 @@
                             <i class="bi bi-broadcast"></i> Uptime {{ $slaMetrics['uptime_persen'] ?? 100 }}%
                         </span>
                     </div>
-                    <p class="cp-card-sub mt-1">Layanan SLA berlaku untuk kontrak sewa yang telah disetujui &amp; aktif oleh Admin PT Utama Telekomindo.</p>
                 </div>
                 @if(!empty($hasActiveSlaContract))
                     <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 py-2 fw-semibold shadow-sm d-inline-flex align-items-center justify-content-center gap-2 text-center" data-bs-toggle="modal" data-bs-target="#modalLaporSlaKlien">
@@ -512,7 +509,6 @@
                                     {{ $slaTickets->count() }} Tiket
                                 </span>
                             </div>
-                            <p class="text-body-secondary small mb-0 mt-1">Setiap pembaruan teknisi Admin langsung tampil otomatis di tabel dan lonceng notifikasi Anda.</p>
                         </div>
                     </div>
 

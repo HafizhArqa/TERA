@@ -11,8 +11,7 @@
     <!-- Clean Page Header -->
     <div class="cp-page-header">
         <div>
-            <h1 class="cp-page-title">Daftar Unit</h1>
-            <p class="cp-page-subtitle">Pilih perangkat telekomunikasi radio dengan ketersediaan stok gudang real-time.</p>
+            <h1 class="cp-page-title mb-0">Daftar Unit</h1>
         </div>
         <a href="{{ route('pelanggan.keranjang') }}" class="btn btn-primary rounded-pill px-3.5 py-2 fw-semibold shadow-sm d-inline-flex align-items-center gap-2">
             <i class="bi bi-cart3"></i>

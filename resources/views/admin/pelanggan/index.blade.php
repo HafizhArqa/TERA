@@ -11,8 +11,7 @@
     <!-- Page Header -->
     <header class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pb-3 mb-4 border-bottom">
         <div>
-            <h1 class="h4 fw-semibold mb-1">Data Pelanggan Korporat</h1>
-            <p class="text-body-secondary small mb-0">Direktori mitra perusahaan (PT/CV), akun akses login portal klien, legalitas NPWP, dan kontak penanggung jawab (PIC).</p>
+            <h1 class="h4 fw-semibold mb-0">Data Pelanggan Korporat</h1>
         </div>
         <div>
             <button type="button" class="btn btn-primary fw-semibold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2"
@@ -166,7 +165,6 @@
                                 {{ number_format($pelanggan->total()) }} Mitra
                             </span>
                         </div>
-                        <p class="text-body-secondary small mb-0 mt-0.5">Direktori perusahaan mitra B2B, kredensial akun portal klien, NPWP, dan kontak PIC.</p>
                     </div>
                 </div>
 

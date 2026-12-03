@@ -7,8 +7,7 @@
     <!-- Page Header -->
     <header class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3 pb-3 mb-4 border-bottom">
         <div class="flex-grow-1 min-w-0">
-            <h1 class="h4 fw-bold text-dark mb-1">Laporan Pendapatan</h1>
-            <p class="text-body-secondary small mb-0">Analitik arus kas sewa perangkat, pelunasan invoice bulanan, dan komitmen kontrak B2B.</p>
+            <h1 class="h4 fw-bold text-dark mb-0">Laporan Pendapatan</h1>
         </div>
         <div class="d-flex align-items-center justify-content-end gap-2 no-print flex-shrink-0 ms-auto flex-wrap flex-sm-nowrap">
             <a href="{{ route('admin.angsuran.index') }}" 
@@ -135,11 +134,10 @@
             <article class="card border-0 bg-white rounded-4 shadow-sm h-100">
                 <header class="card-header bg-white p-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>
-                        <h2 class="h6 fw-bold text-dark mb-1 d-flex align-items-center">
+                        <h2 class="h6 fw-bold text-dark mb-0 d-flex align-items-center">
                             <i class="bi bi-graph-up-arrow text-primary me-2 fs-5"></i>
                             <span>Tren Arus Kas Pendapatan Sewa</span>
                         </h2>
-                        <p class="small text-body-secondary mb-0">Total penagihan sewa bulanan dan OTC dalam 6 bulan terakhir</p>
                     </div>
                     <span class="badge bg-light text-secondary border rounded-pill px-3 py-1.5 small fw-semibold">
                         Real-time Data
@@ -156,11 +154,10 @@
         <div class="col-12 col-lg-4">
             <article class="card border-0 bg-white rounded-4 shadow-sm h-100 d-flex flex-column">
                 <header class="card-header bg-white p-4 border-bottom">
-                    <h2 class="h6 fw-bold text-dark mb-1 d-flex align-items-center">
+                    <h2 class="h6 fw-bold text-dark mb-0 d-flex align-items-center">
                         <i class="bi bi-bar-chart-steps text-primary me-2 fs-5"></i>
                         <span>Sumber Pendapatan</span>
                     </h2>
-                    <p class="small text-body-secondary mb-0">Kontribusi riil per kategori perangkat terpasang</p>
                 </header>
                 <div class="card-body p-4 d-flex flex-column justify-content-between gap-3 flex-grow-1">
                     <div class="d-flex flex-column" style="gap: 1rem;">
@@ -218,7 +215,6 @@
                                 {{ count($incomeSummary['clients']) }} Klien
                             </span>
                         </div>
-                        <p class="small text-body-secondary mb-0 mt-0.5">Ringkasan pemasukan invoice terpisah per perusahaan mitra sesuai filter periode aktif.</p>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -289,13 +285,12 @@
         <header class="card-header bg-white p-4 border-bottom">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
                 <div>
-                    <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 small fw-semibold d-inline-flex align-items-center">
                             <i class="bi bi-cash-stack me-1.5"></i>Arus Tagihan &amp; Kas Masuk
                         </span>
                         <h2 class="h6 fw-bold text-dark mb-0">Transaksi Finansial Terkini</h2>
                     </div>
-                    <p class="small text-body-secondary mb-0">Daftar tagihan kontrak dan pembayaran invoice mitra korporat.</p>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap no-print">
                     <a href="{{ route('admin.laporan-pendapatan.cetak-pdf', request()->query()) }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger rounded-3 fw-semibold px-3 py-1.5 d-inline-flex align-items-center gap-1.5 shadow-xs" style="font-size: 0.8rem;">

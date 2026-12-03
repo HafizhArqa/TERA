@@ -40,10 +40,9 @@
 @section('content')
 <div class="container-fluid px-0">
 
-    <!-- Page Header (Clean, Tanpa Tombol Header Samping) -->
+    <!-- Page Header (Clean & Minimalist) -->
     <header class="pb-3 mb-4 border-bottom">
-        <h1 class="h4 fw-semibold mb-1">Dashboard</h1>
-        <p class="text-body-secondary small mb-0">Ringkasan inventaris perangkat telekomunikasi, kontrak sewa B2B, dan penerimaan kas.</p>
+        <h1 class="h4 fw-semibold mb-0">Dashboard</h1>
     </header>
 
     <!-- 4 KPI Summary Cards (Warna Biru Senada Tanpa Gradient & Navigasi Cepat) -->
@@ -148,7 +147,6 @@
                 <header class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2 border-bottom">
                     <div>
                         <h2 class="h6 fw-semibold text-dark mb-0">Pendapatan Sewa Unit</h2>
-                        <p class="small text-body-secondary mb-0">Ringkasan penagihan 6 bulan terakhir</p>
                     </div>
                     <span class="badge bg-light text-body-secondary border fw-medium">6 Bulan Terakhir</span>
                 </header>
@@ -243,7 +241,6 @@
                         {{ number_format($unitDisewaList->total()) }} Unit Aktif
                     </span>
                 </div>
-                <p class="small text-body-secondary mb-0 mt-0.5">Perangkat aktif yang terpasang di site operasional mitra korporat.</p>
             </div>
             <a href="{{ route('admin.units.index', ['status_unit' => 'Disewa']) }}" class="btn btn-sm btn-outline-primary rounded-3 fw-semibold px-3 py-1.5 d-inline-flex align-items-center gap-1.5 shadow-xs" style="font-size: 0.8rem;">
                 <span>Kelola Seluruh Unit</span>

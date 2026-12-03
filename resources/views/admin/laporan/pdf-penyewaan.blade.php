@@ -31,9 +31,9 @@
                 <span class="pdf-toolbar-logo-bg">
                     <img src="{{ $logoNavyUrl }}" alt="TERA">
                 </span>
-                <div>
-                    <div class="pdf-toolbar-title">Pratinjau Cetak PDF — Laporan Penyewaan &amp; Daftar Tarif Unit</div>
-                    <div class="pdf-toolbar-sub">{{ $reportNo }} &bull; PT. Utama Telekomindo (U-TEL)</div>
+                <div style="min-width: 0;">
+                    <div class="pdf-toolbar-title">Pratinjau Cetak PDF</div>
+                    <div class="pdf-toolbar-sub">{{ $reportNo }}</div>
                 </div>
             </div>
         </div>

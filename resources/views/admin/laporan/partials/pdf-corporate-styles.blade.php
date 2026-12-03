@@ -27,21 +27,31 @@
         z-index: 100;
         background-color: #00174B;
         color: #ffffff;
-        padding: 10px 20px;
+        padding: 10px 18px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px;
+        gap: 12px;
         flex-wrap: wrap;
         border-bottom: 2px solid #2563eb;
         box-shadow: 0 4px 16px rgba(0, 23, 75, 0.25);
         font-family: 'Inter', Arial, sans-serif;
+        max-width: 100%;
+    }
+
+    .pdf-toolbar-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        flex: 1 1 auto;
     }
 
     .pdf-toolbar-brand {
         display: inline-flex;
         align-items: center;
         gap: 10px;
+        min-width: 0;
     }
 
     .pdf-toolbar-logo-bg {
@@ -80,6 +90,16 @@
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
+        max-width: 100%;
+    }
+
+    .pdf-toolbar-filter-form {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 0;
+        max-width: 100%;
     }
 
     .pdf-toolbar-select {
@@ -91,7 +111,26 @@
         color: #ffffff;
         font-size: 12px;
         font-weight: 500;
-        min-width: 240px;
+        min-width: 145px;
+        max-width: 230px;
+    }
+
+    @media (max-width: 767.98px) {
+        .pdf-screen-toolbar {
+            padding: 10px 12px;
+        }
+        .pdf-toolbar-select {
+            min-width: 0;
+            max-width: 100%;
+            flex: 1 1 140px;
+        }
+        .pdf-sheet {
+            width: 100%;
+            min-height: auto;
+            margin: 12px auto;
+            padding: 14px;
+            overflow-x: auto;
+        }
     }
 
     .pdf-toolbar-select option {

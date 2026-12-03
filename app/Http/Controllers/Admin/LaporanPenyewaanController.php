@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\KontrakSewa;
+use App\Models\Pelanggan;
 use App\Models\Unit;
 use App\Models\RentalRequestItem;
 use App\Services\LaporanQueryService;
@@ -155,11 +156,49 @@ class LaporanPenyewaanController extends Controller
             ];
         });
 
-        // 5. Data Jadwal Estimasi Tagihan Awal & Siklus Jatuh Tempo Mitra (Auto Projection)
-        $kontraks = KontrakSewa::with(['pelanggan', 'pembayaranInvoice' => function($q) {
+        // 5. Data Jadwal Estimasi Tagihan Awal & Siklus Jatuh Tempo Mitra (Auto Projection) dengan Filter Periode & Klien
+        $periodeMode = in_array($request->input('periode_mode'), ['semua', 'bulanan', 'tahunan'], true)
+            ? (string) $request->input('periode_mode')
+            : 'semua';
+        $selectedBulan = max(1, min(12, (int) $request->input('bulan', now()->month)));
+        $selectedTahun = max(2020, min(2099, (int) $request->input('tahun', now()->year)));
+        $selectedPelangganId = $request->filled('pelanggan_id') ? (int) $request->input('pelanggan_id') : null;
+        $daftarPelanggan = Pelanggan::orderBy('nama_perusahaan', 'asc')->get();
+        $daftarTahun = range(max(2024, now()->year - 2), now()->year + 1);
+
+        $kontrakQuery = KontrakSewa::with(['pelanggan', 'pembayaranInvoice' => function($q) {
                 $q->orderBy('tgl_jatuh_tempo', 'asc');
             }, 'rentalRequest'])
-            ->where('tipe_transaksi', 'Sewa')
+            ->where('tipe_transaksi', 'Sewa');
+
+        if ($selectedPelangganId) {
+            $kontrakQuery->where('id_pelanggan', $selectedPelangganId);
+        }
+        if ($periodeMode === 'bulanan') {
+            $pStart = Carbon::create($selectedTahun, $selectedBulan, 1)->startOfMonth();
+            $pEnd   = Carbon::create($selectedTahun, $selectedBulan, 1)->endOfMonth();
+            $kontrakQuery->where(function ($q) use ($pStart, $pEnd) {
+                $q->where(function ($sub) use ($pStart, $pEnd) {
+                    $sub->whereNotNull('tgl_mulai')->where('tgl_mulai', '<=', $pEnd)
+                        ->where(function ($s2) use ($pStart) {
+                            $s2->whereNull('tgl_selesai')->orWhere('tgl_selesai', '>=', $pStart);
+                        });
+                })->orWhereBetween('created_at', [$pStart, $pEnd]);
+            });
+        } elseif ($periodeMode === 'tahunan') {
+            $yStart = Carbon::create($selectedTahun, 1, 1)->startOfYear();
+            $yEnd   = Carbon::create($selectedTahun, 12, 31)->endOfYear();
+            $kontrakQuery->where(function ($q) use ($yStart, $yEnd) {
+                $q->where(function ($sub) use ($yStart, $yEnd) {
+                    $sub->whereNotNull('tgl_mulai')->where('tgl_mulai', '<=', $yEnd)
+                        ->where(function ($s2) use ($yStart) {
+                            $s2->whereNull('tgl_selesai')->orWhere('tgl_selesai', '>=', $yStart);
+                        });
+                })->orWhereBetween('created_at', [$yStart, $yEnd]);
+            });
+        }
+
+        $kontraks = $kontrakQuery
             ->orderByRaw("CASE status_kontrak WHEN 'Aktif' THEN 1 WHEN 'Menunggu' THEN 2 WHEN 'Berakhir' THEN 3 WHEN 'Dibatalkan' THEN 4 ELSE 5 END")
             ->orderBy('tgl_mulai', 'desc')
             ->get();
@@ -337,7 +376,13 @@ class LaporanPenyewaanController extends Controller
             'totalEstimasiRutinBulanan',
             'searchUnit',
             'kategoriUnit',
-            'statusUnitFilter'
+            'statusUnitFilter',
+            'periodeMode',
+            'selectedBulan',
+            'selectedTahun',
+            'selectedPelangganId',
+            'daftarPelanggan',
+            'daftarTahun'
         ));
     }
 
@@ -349,9 +394,31 @@ class LaporanPenyewaanController extends Controller
         $searchUnit = trim((string) $request->input('search_unit', ''));
         $kategoriUnit = (string) $request->input('kategori_unit', 'Semua');
         $statusUnitFilter = (string) $request->input('status_unit_filter', 'Semua');
+        $periodeMode = in_array($request->input('periode_mode'), ['semua', 'bulanan', 'tahunan'], true)
+            ? (string) $request->input('periode_mode')
+            : 'semua';
+        $selectedBulan = max(1, min(12, (int) $request->input('bulan', now()->month)));
+        $selectedTahun = max(2020, min(2099, (int) $request->input('tahun', now()->year)));
+        $selectedPelangganId = $request->filled('pelanggan_id') ? (int) $request->input('pelanggan_id') : null;
 
-        $units = $this->laporanQuery
-            ->buildFilteredUnitsQuery($searchUnit, $kategoriUnit, $statusUnitFilter)
+        $daftarPelanggan = Pelanggan::orderBy('nama_perusahaan', 'asc')->get();
+        $selectedPelanggan = $selectedPelangganId ? $daftarPelanggan->firstWhere('id_pelanggan', $selectedPelangganId) : null;
+        $daftarTahun = range(max(2024, now()->year - 2), now()->year + 1);
+        $bulanNamaList = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+            7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $periodeLabel = match ($periodeMode) {
+            'bulanan' => 'Bulan ' . ($bulanNamaList[$selectedBulan] ?? $selectedBulan) . ' ' . $selectedTahun,
+            'tahunan' => 'Tahun ' . $selectedTahun,
+            default   => 'Semua Periode',
+        };
+
+        $unitsQuery = $this->laporanQuery->buildFilteredUnitsQuery($searchUnit, $kategoriUnit, $statusUnitFilter);
+        if ($selectedPelanggan) {
+            $unitsQuery->where('klien_aktif', 'like', '%' . $selectedPelanggan->nama_perusahaan . '%');
+        }
+        $units = $unitsQuery
             ->orderBy('kategori', 'asc')
             ->orderBy('merk', 'asc')
             ->orderBy('nama_unit', 'asc')
@@ -363,8 +430,37 @@ class LaporanPenyewaanController extends Controller
         $unitDisewa       = $fleetSummary['unit_disewa'];
         $tingkatUtilisasi = $fleetSummary['tingkat_utilisasi'];
 
-        $kontraks = KontrakSewa::with(['pelanggan', 'rentalRequest.items.unit', 'pembayaranInvoice'])
-            ->where('status_kontrak', '!=', 'Dibatalkan')
+        $kontraksQuery = KontrakSewa::with(['pelanggan', 'rentalRequest.items.unit', 'pembayaranInvoice'])
+            ->where('status_kontrak', '!=', 'Dibatalkan');
+
+        if ($selectedPelanggan) {
+            $kontraksQuery->where('id_pelanggan', $selectedPelanggan->id_pelanggan);
+        }
+        if ($periodeMode === 'bulanan') {
+            $pStart = Carbon::create($selectedTahun, $selectedBulan, 1)->startOfMonth();
+            $pEnd   = Carbon::create($selectedTahun, $selectedBulan, 1)->endOfMonth();
+            $kontraksQuery->where(function ($q) use ($pStart, $pEnd) {
+                $q->where(function ($sub) use ($pStart, $pEnd) {
+                    $sub->whereNotNull('tgl_mulai')->where('tgl_mulai', '<=', $pEnd)
+                        ->where(function ($s2) use ($pStart) {
+                            $s2->whereNull('tgl_selesai')->orWhere('tgl_selesai', '>=', $pStart);
+                        });
+                })->orWhereBetween('created_at', [$pStart, $pEnd]);
+            });
+        } elseif ($periodeMode === 'tahunan') {
+            $yStart = Carbon::create($selectedTahun, 1, 1)->startOfYear();
+            $yEnd   = Carbon::create($selectedTahun, 12, 31)->endOfYear();
+            $kontraksQuery->where(function ($q) use ($yStart, $yEnd) {
+                $q->where(function ($sub) use ($yStart, $yEnd) {
+                    $sub->whereNotNull('tgl_mulai')->where('tgl_mulai', '<=', $yEnd)
+                        ->where(function ($s2) use ($yStart) {
+                            $s2->whereNull('tgl_selesai')->orWhere('tgl_selesai', '>=', $yStart);
+                        });
+                })->orWhereBetween('created_at', [$yStart, $yEnd]);
+            });
+        }
+
+        $kontraks = $kontraksQuery
             ->orderByRaw("CASE WHEN status_kontrak = 'Aktif' THEN 1 WHEN status_kontrak = 'Menunggu' THEN 2 WHEN status_kontrak = 'Berakhir' THEN 3 ELSE 4 END")
             ->orderBy('tgl_mulai', 'desc')
             ->get();
@@ -401,7 +497,15 @@ class LaporanPenyewaanController extends Controller
             'kategoriUnit',
             'statusUnitFilter',
             'reportNo',
-            'adminName'
+            'adminName',
+            'daftarPelanggan',
+            'selectedPelanggan',
+            'daftarTahun',
+            'bulanNamaList',
+            'periodeMode',
+            'selectedBulan',
+            'selectedTahun',
+            'periodeLabel'
         ));
     }
 }

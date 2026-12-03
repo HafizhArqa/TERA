@@ -423,6 +423,16 @@
             }
         });
 
+        // Cegah menu dropdown di dalam tabel bertabrakan dengan baris di bawahnya
+        document.addEventListener('show.bs.dropdown', function (event) {
+            const row = event.target?.closest?.('tr');
+            if (row) row.classList.add('tera-dropdown-open');
+        });
+        document.addEventListener('hide.bs.dropdown', function (event) {
+            const row = event.target?.closest?.('tr');
+            if (row) row.classList.remove('tera-dropdown-open');
+        });
+
         // Batas ukuran upload global (maks 2 MB untuk gambar, 3 MB untuk dokumen) agar server tidak berat
         document.addEventListener('change', function (event) {
             const input = event.target;

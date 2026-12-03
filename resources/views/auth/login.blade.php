@@ -138,7 +138,37 @@
     (function initResilientLoginForm() {
         const form = document.getElementById('teraLoginForm');
         const submitBtn = document.getElementById('teraLoginSubmitBtn');
+        const loginInput = document.getElementById('login');
+        const passwordInput = document.getElementById('password');
+        const rememberCheckbox = document.getElementById('remember');
         if (!form || !submitBtn) return;
+
+        // 1. Pulihkan email/username tersimpan & status checkbox "Ingat saya" di perangkat ini
+        try {
+            const savedRemember = localStorage.getItem('tera_remember_me');
+            const savedLogin = localStorage.getItem('tera_saved_login');
+            if (rememberCheckbox && savedRemember !== null) {
+                rememberCheckbox.checked = savedRemember === '1';
+            }
+            if (loginInput && !loginInput.value && savedLogin && (!rememberCheckbox || rememberCheckbox.checked)) {
+                loginInput.value = savedLogin;
+            }
+            if (rememberCheckbox) {
+                rememberCheckbox.addEventListener('change', function () {
+                    if (rememberCheckbox.checked) {
+                        localStorage.setItem('tera_remember_me', '1');
+                        if (loginInput && loginInput.value.trim() !== '') {
+                            localStorage.setItem('tera_saved_login', loginInput.value.trim());
+                        }
+                    } else {
+                        localStorage.setItem('tera_remember_me', '0');
+                        localStorage.removeItem('tera_saved_login');
+                    }
+                });
+            }
+        } catch (_) {
+            // Mode privat browser menonaktifkan localStorage — tetap aman
+        }
 
         const csrfEndpoint = @json(route('csrf.token', [], false));
         let lastTokenSyncAt = Date.now();
@@ -193,8 +223,7 @@
         });
 
         // Segarkan CSRF saat user mulai mengetik setelah idle agar submit tetap native (mendukung Save Password browser)
-        ['login', 'password'].forEach(function (fieldId) {
-            const el = document.getElementById(fieldId);
+        [loginInput, passwordInput].forEach(function (el) {
             if (!el) return;
             el.addEventListener('focus', function () {
                 if ((Date.now() - lastTokenSyncAt) > 20000) {
@@ -203,22 +232,55 @@
             });
         });
 
-        // Cegah double-submit (klik 2x) dan pastikan token segar sebelum POST jika halaman sempat lama idle
+        // Cegah double-submit, simpan preferensi Ingat Saya, dan picu Save Password browser secara aman
         form.addEventListener('submit', async function (event) {
             if (isSubmitting) {
                 event.preventDefault();
                 return;
             }
 
+            const loginVal = loginInput ? loginInput.value.trim() : '';
+            const passVal = passwordInput ? passwordInput.value : '';
+            const shouldRemember = !rememberCheckbox || rememberCheckbox.checked;
+
+            try {
+                if (shouldRemember && loginVal !== '') {
+                    localStorage.setItem('tera_remember_me', '1');
+                    localStorage.setItem('tera_saved_login', loginVal);
+                } else {
+                    localStorage.setItem('tera_remember_me', '0');
+                    localStorage.removeItem('tera_saved_login');
+                }
+            } catch (_) {}
+
+            // Pemicu W3C Credential Management API agar Chrome/Edge menawarkan Save Password terenkripsi OS
+            if (shouldRemember && loginVal !== '' && passVal !== '' && window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+                try {
+                    const cred = new window.PasswordCredential({
+                        id: loginVal,
+                        password: passVal,
+                        name: loginVal,
+                    });
+                    navigator.credentials.store(cred).catch(function () {});
+                } catch (_) {}
+            }
+
             isSubmitting = true;
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Signing in...';
 
             if (refreshInFlight || (Date.now() - lastTokenSyncAt) > 60000) {
                 event.preventDefault();
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Signing in...';
                 await (refreshInFlight || refreshCsrfToken(2000));
                 form.submit();
+                return;
             }
+
+            // Tunda disable tombol 1 tick agar browser native mendeteksi form submission untuk dialog "Simpan Sandi"
+            setTimeout(function () {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Signing in...';
+            }, 0);
         });
     })();
 </script>

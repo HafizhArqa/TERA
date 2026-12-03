@@ -251,7 +251,7 @@ class LaporanPendapatanController extends Controller
         };
         $scopeLabel = $selectedPelanggan
             ? ('Per Klien: ' . $selectedPelanggan->nama_perusahaan)
-            : 'Keseluruhan (Semua Klien — Penjumlahan Dipisah per Klien)';
+            : 'Keseluruhan (Semua Klien — Penjumlahan Terpisah per Klien)';
 
         $daftarKontrak = KontrakSewa::with(['pelanggan'])
             ->where('status_kontrak', '!=', 'Dibatalkan')

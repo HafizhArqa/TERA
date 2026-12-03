@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/admin/pelanggan.css') }}?v={{ filemtime(public_path('css/admin/pelanggan.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/admin/pelanggan.css') }}?v={{ file_exists(public_path('css/admin/pelanggan.css')) ? substr(md5_file(public_path('css/admin/pelanggan.css')), 0, 10) : time() }}">
 @endpush
 
 @section('title', 'Kelola Data Pelanggan Korporat')
@@ -251,18 +251,18 @@
                         @endphp
                         <tr>
                             <!-- 1. Perusahaan & NPWP -->
-                            <td class="ps-3">
-                                <div class="d-flex align-items-center gap-3">
+                            <td class="ps-3" style="max-width: 255px;">
+                                <div class="d-flex align-items-center gap-3 min-w-0">
                                     <div class="rounded-3 d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 shadow-xs border"
                                          style="width: 42px; height: 42px; background-color: {{ $theme['bg'] }}; color: {{ $theme['text'] }}; border-color: rgba(37,99,235,0.15) !important; font-size: 0.9rem;">
                                         {{ $inisial }}
                                     </div>
-                                    <div class="min-w-0" style="max-width: 220px;">
+                                    <div class="min-w-0 flex-grow-1" style="max-width: 195px; overflow: hidden;">
                                         <div class="fw-bold text-dark text-truncate" style="font-size: 0.88rem;" title="{{ $p->nama_perusahaan }}">
                                             {{ $p->nama_perusahaan }}
                                         </div>
                                         <div class="mt-1">
-                                            <span class="badge bg-light text-secondary border font-monospace px-2 py-0.5" style="font-size: 0.72rem;">
+                                            <span class="badge bg-light text-secondary border font-monospace px-2 py-0.5 d-inline-block text-truncate align-bottom" style="font-size: 0.72rem; max-width: 100%;" title="{{ $p->npwp ?: 'NPWP Belum Diisi' }}">
                                                 <i class="bi bi-card-text text-primary me-1"></i>{{ $p->npwp ?: 'NPWP Belum Diisi' }}
                                             </span>
                                         </div>
@@ -271,30 +271,30 @@
                             </td>
 
                             <!-- 2. PIC -->
-                            <td>
-                                <div class="fw-bold text-dark" style="font-size: 0.86rem;">
+                            <td style="max-width: 175px;">
+                                <div class="fw-bold text-dark text-truncate" style="font-size: 0.86rem; max-width: 165px;" title="{{ $p->pic_nama }}">
                                     <i class="bi bi-person-fill text-primary me-1"></i>{{ $p->pic_nama }}
                                 </div>
-                                <div class="text-body-secondary small mt-0.5" style="font-size: 0.74rem;">
+                                <div class="text-body-secondary small mt-0.5 text-truncate" style="font-size: 0.74rem; max-width: 165px;" title="{{ $p->pic_jabatan ?: 'PIC Perusahaan' }}">
                                     {{ $p->pic_jabatan ?: 'PIC Perusahaan' }}
                                 </div>
                             </td>
 
                             <!-- 3. Akun Portal Klien (User Account) -->
-                            <td>
+                            <td style="max-width: 200px;">
                                 @if($userAcc)
-                                    <div class="d-flex align-items-center gap-1.5 mb-1">
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 font-monospace fw-semibold" style="font-size: 0.76rem;">
+                                    <div class="d-flex align-items-center gap-1.5 mb-1 min-w-0">
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 font-monospace fw-semibold text-truncate" style="font-size: 0.75rem; max-width: 150px;" title="{{ '@' . $userAcc->username }}">
                                             <i class="bi bi-person-circle me-1"></i>{{ '@' . $userAcc->username }}
                                         </span>
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-1.5 py-0.5" style="font-size: 0.68rem;" title="Akun Terhubung & Aktif">
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-1.5 py-0.5 flex-shrink-0" style="font-size: 0.68rem;" title="Akun Terhubung & Aktif">
                                             <i class="bi bi-check-circle-fill"></i>
                                         </span>
                                     </div>
-                                    <div class="fw-medium text-dark text-truncate" style="font-size: 0.8rem; max-width: 175px;" title="{{ $userAcc->nama }}">
+                                    <div class="fw-medium text-dark text-truncate" style="font-size: 0.8rem; max-width: 185px;" title="{{ $userAcc->nama }}">
                                         {{ $userAcc->nama }}
                                     </div>
-                                    <div class="text-body-secondary small text-truncate" style="font-size: 0.72rem; max-width: 175px;" title="{{ $userAcc->email }}">
+                                    <div class="text-body-secondary small text-truncate" style="font-size: 0.72rem; max-width: 185px;" title="{{ $userAcc->email }}">
                                         <i class="bi bi-envelope me-1 text-primary"></i>{{ $userAcc->email }}
                                     </div>
                                 @else
@@ -311,24 +311,24 @@
                             </td>
 
                             <!-- 4. Kontak -->
-                            <td>
-                                <div class="small">
-                                    <a href="mailto:{{ $p->pic_email }}" class="d-inline-flex align-items-center gap-1.5 text-decoration-none text-dark small mb-1 hover-primary" title="{{ $p->pic_email }}">
-                                        <i class="bi bi-envelope-at-fill text-primary"></i>
-                                        <span class="text-truncate" style="max-width: 160px;">{{ $p->pic_email }}</span>
+                            <td style="max-width: 195px;">
+                                <div class="small min-w-0" style="max-width: 185px; overflow: hidden;">
+                                    <a href="mailto:{{ $p->pic_email }}" class="d-flex align-items-center gap-1.5 text-decoration-none text-dark small mb-1 hover-primary min-w-0" title="{{ $p->pic_email }}">
+                                        <i class="bi bi-envelope-at-fill text-primary flex-shrink-0"></i>
+                                        <span class="text-truncate min-w-0">{{ $p->pic_email }}</span>
                                     </a>
-                                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $p->pic_telepon) }}" target="_blank" class="d-inline-flex align-items-center gap-1.5 text-decoration-none text-success small fw-medium d-block">
-                                        <i class="bi bi-whatsapp"></i>
-                                        <span>{{ $p->pic_telepon }}</span>
+                                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $p->pic_telepon) }}" target="_blank" class="d-flex align-items-center gap-1.5 text-decoration-none text-success small fw-medium min-w-0" title="{{ $p->pic_telepon }}">
+                                        <i class="bi bi-whatsapp flex-shrink-0"></i>
+                                        <span class="text-truncate min-w-0">{{ $p->pic_telepon }}</span>
                                     </a>
                                 </div>
                             </td>
 
                             <!-- 5. Alamat Kantor -->
                             <td style="max-width: 200px;">
-                                <div class="small text-body-secondary d-flex align-items-start gap-1" title="{{ $p->alamat_kantor }}">
-                                    <i class="bi bi-geo-alt-fill text-danger flex-shrink-0 mt-0.5"></i>
-                                    <span class="text-truncate">{{ $p->alamat_kantor ?: '-' }}</span>
+                                <div class="small text-body-secondary d-flex align-items-center gap-1 min-w-0" style="max-width: 190px; overflow: hidden;" title="{{ $p->alamat_kantor }}">
+                                    <i class="bi bi-geo-alt-fill text-danger flex-shrink-0"></i>
+                                    <span class="text-truncate min-w-0">{{ $p->alamat_kantor ?: '-' }}</span>
                                 </div>
                             </td>
 
@@ -423,11 +423,11 @@
                 <tbody>
                     @foreach($unlinkedUsers as $uu)
                         <tr>
-                            <td class="ps-3 font-monospace fw-semibold text-primary">{{ '@' . $uu->username }}</td>
-                            <td class="fw-medium text-dark">{{ $uu->nama }}</td>
-                            <td class="small text-secondary">{{ $uu->email }}</td>
-                            <td class="small text-muted">{{ $uu->created_at ? $uu->created_at->format('d/m/Y H:i') : '-' }}</td>
-                            <td class="pe-3 text-end">
+                            <td class="ps-3 font-monospace fw-semibold text-primary text-truncate" style="max-width: 170px;" title="{{ '@' . $uu->username }}">{{ '@' . $uu->username }}</td>
+                            <td class="fw-medium text-dark text-truncate" style="max-width: 190px;" title="{{ $uu->nama }}">{{ $uu->nama }}</td>
+                            <td class="small text-secondary text-truncate" style="max-width: 220px;" title="{{ $uu->email }}">{{ $uu->email }}</td>
+                            <td class="small text-muted text-nowrap">{{ $uu->created_at ? $uu->created_at->format('d/m/Y H:i') : '-' }}</td>
+                            <td class="pe-3 text-end text-nowrap">
                                 <form action="{{ route('admin.pelanggan.destroy-user', $uu->id_user) }}" method="POST" class="d-inline"
                                       onsubmit="return confirm('Hapus permanen akun pengguna {{ '@' . addslashes($uu->username) }} ({{ addslashes($uu->email) }}) beserta seluruh data & sesi terkaitnya?');">
                                     @csrf

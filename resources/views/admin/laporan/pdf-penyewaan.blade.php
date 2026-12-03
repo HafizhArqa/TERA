@@ -21,21 +21,65 @@
         $todayLong      = now()->translatedFormat('d M Y');
     @endphp
 
-    <!-- Screen-Only Action Bar -->
+    <!-- Screen-Only Action Bar (Tombol Kembali di Pojok Kiri + Filter Penyewaan) -->
     <div class="pdf-screen-toolbar">
-        <div class="pdf-toolbar-brand">
-            <span class="pdf-toolbar-logo-bg">
-                <img src="{{ $logoNavyUrl }}" alt="TERA">
-            </span>
-            <div>
-                <div class="pdf-toolbar-title">Pratinjau Cetak PDF — Laporan Penyewaan &amp; Daftar Tarif Unit</div>
-                <div class="pdf-toolbar-sub">{{ $reportNo }} &bull; PT. Utama Telekomindo (U-TEL)</div>
+        <div class="pdf-toolbar-left">
+            <a href="{{ route('admin.laporan-penyewaan.index', request()->query()) }}" class="pdf-btn pdf-btn-outline" style="flex-shrink: 0;">
+                &larr; Kembali
+            </a>
+            <div class="pdf-toolbar-brand">
+                <span class="pdf-toolbar-logo-bg">
+                    <img src="{{ $logoNavyUrl }}" alt="TERA">
+                </span>
+                <div>
+                    <div class="pdf-toolbar-title">Pratinjau Cetak PDF — Laporan Penyewaan &amp; Daftar Tarif Unit</div>
+                    <div class="pdf-toolbar-sub">{{ $reportNo }} &bull; PT. Utama Telekomindo (U-TEL)</div>
+                </div>
             </div>
         </div>
         <div class="pdf-toolbar-actions">
-            <a href="{{ route('admin.laporan-penyewaan.index', request()->query()) }}" class="pdf-btn pdf-btn-outline">
-                &larr; Kembali ke Laporan
-            </a>
+            <form method="GET" action="{{ route('admin.laporan-penyewaan.cetak-pdf') }}" class="pdf-toolbar-filter-form">
+                @if($searchUnit !== '')
+                    <input type="hidden" name="search_unit" value="{{ $searchUnit }}">
+                @endif
+                <select name="periode_mode" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Periode Laporan">
+                    <option value="semua" {{ ($periodeMode ?? 'semua') === 'semua' ? 'selected' : '' }}>Semua Periode</option>
+                    <option value="bulanan" {{ ($periodeMode ?? '') === 'bulanan' ? 'selected' : '' }}>Per Bulan</option>
+                    <option value="tahunan" {{ ($periodeMode ?? '') === 'tahunan' ? 'selected' : '' }}>Per Tahun</option>
+                </select>
+                @if(($periodeMode ?? 'semua') === 'bulanan')
+                    <select name="bulan" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Pilih Bulan">
+                        @foreach($bulanNamaList ?? [] as $bKey => $bLbl)
+                            <option value="{{ $bKey }}" {{ (int) ($selectedBulan ?? now()->month) === (int) $bKey ? 'selected' : '' }}>{{ $bLbl }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                @if(in_array($periodeMode ?? 'semua', ['bulanan', 'tahunan'], true))
+                    <select name="tahun" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Pilih Tahun">
+                        @foreach($daftarTahun ?? [now()->year] as $th)
+                            <option value="{{ $th }}" {{ (int) ($selectedTahun ?? now()->year) === (int) $th ? 'selected' : '' }}>{{ $th }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                <select name="pelanggan_id" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Cakupan Klien">
+                    <option value="">Keseluruhan (Semua Klien)</option>
+                    @foreach($daftarPelanggan ?? [] as $dp)
+                        <option value="{{ $dp->id_pelanggan }}" {{ ($selectedPelanggan && $selectedPelanggan->id_pelanggan === $dp->id_pelanggan) ? 'selected' : '' }}>
+                            Per Klien: {{ $dp->nama_perusahaan }}
+                        </option>
+                    @endforeach
+                </select>
+                <select name="kategori_unit" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Kategori">
+                    @foreach(['Semua' => 'Semua Kategori', 'Radio HT' => 'Radio HT', 'Repeater' => 'Repeater', 'Radio Base' => 'Radio Base', 'Radio HF SSB' => 'Radio HF SSB'] as $kV => $kL)
+                        <option value="{{ $kV }}" {{ ($kategoriUnit ?? 'Semua') === $kV ? 'selected' : '' }}>{{ $kL }}</option>
+                    @endforeach
+                </select>
+                <select name="status_unit_filter" class="pdf-toolbar-select" onchange="this.form.submit()" aria-label="Status Unit">
+                    @foreach(['Semua' => 'Semua Status', 'Disewa' => 'Disewa', 'Tersedia' => 'Tersedia'] as $sV => $sL)
+                        <option value="{{ $sV }}" {{ ($statusUnitFilter ?? 'Semua') === $sV ? 'selected' : '' }}>{{ $sL }}</option>
+                    @endforeach
+                </select>
+            </form>
             <button type="button" class="pdf-btn pdf-btn-primary" onclick="window.print()">
                 Cetak / Simpan PDF
             </button>
@@ -90,7 +134,7 @@
                 <td class="utel-meta-label">FILTER SCOPE</td>
                 <td class="utel-meta-colon">:</td>
                 <td class="utel-meta-value">
-                    Kategori: {{ $kategoriUnit ?: 'Semua' }} &bull; Status: {{ $statusUnitFilter ?: 'Semua' }}
+                    Periode: {{ $periodeLabel ?? 'Semua Periode' }} &bull; Klien: {{ $selectedPelanggan?->nama_perusahaan ?? 'Keseluruhan' }} &bull; Kategori: {{ $kategoriUnit ?: 'Semua' }} &bull; Status: {{ $statusUnitFilter ?: 'Semua' }}
                     @if($searchUnit !== '') &bull; Kata Kunci: "{{ $searchUnit }}" @endif
                 </td>
                 <td class="utel-meta-label">ACTIVE CONTRACTS</td>

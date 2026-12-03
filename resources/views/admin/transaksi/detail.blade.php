@@ -1460,52 +1460,38 @@
                                     <td class="text-end fw-bold text-danger text-nowrap">Rp {{ number_format($inv->sisa_tagihan, 0, ',', '.') }}</td>
                                     <td><span class="badge {{ $inv->status_badge }} rounded-pill">{{ $inv->status_bayar }}</span></td>
                                     <td class="pe-3 text-end text-nowrap">
-                                        <div class="btn-group btn-group-sm">
+                                        <div class="d-inline-flex align-items-center justify-content-end gap-1 flex-nowrap">
                                             @if($inv->status_bayar === 'Draft')
                                                 <form action="{{ route('admin.proyek.invoice.terbitkan', ['id' => $proyek->id_request, 'inv' => $inv->id_pembayaran]) }}" method="POST" class="d-inline" onsubmit="return confirm('Terbitkan invoice ini?');">
                                                     @csrf
                                                     @method('PATCH')
-                                                    <button type="submit" class="btn btn-sm btn-success fw-semibold">Terbitkan</button>
+                                                    <button type="submit" class="btn btn-sm btn-success fw-semibold px-2.5 py-1">Terbitkan</button>
                                                 </form>
+                                                <button type="button" class="btn btn-sm btn-outline-success px-2 py-1" title="Catat Bayar" onclick="bukaModalBayar({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', {{ $inv->sisa_tagihan }})">
+                                                    <i class="bi bi-cash"></i>
+                                                </button>
                                             @else
-                                                <button type="button" class="btn btn-outline-primary fw-semibold" onclick="bukaModalBayar({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', {{ $inv->sisa_tagihan }})">
+                                                <button type="button" class="btn btn-sm btn-outline-primary fw-semibold px-2.5 py-1" onclick="bukaModalBayar({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', {{ $inv->sisa_tagihan }})">
                                                     Catat Bayar
                                                 </button>
                                             @endif
-                                            <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Opsi Invoice">
-                                                <span class="visually-hidden">Opsi</span>
+                                            @if($inv->status_bayar !== 'Lunas' && $inv->status_bayar !== 'Draft' && $inv->status_bayar !== 'Dibatalkan')
+                                                <form action="{{ route('admin.invoice.notifikasi.kirim', $inv->id_pembayaran) }}" method="POST" class="d-inline" onsubmit="return confirm('Kirim notifikasi tempo ke Email & WA mitra?');">
+                                                    @csrf
+                                                    <input type="hidden" name="email_klien" value="{{ $proyek->pelanggan && $proyek->pelanggan->pic_email ? $proyek->pelanggan->pic_email : '' }}">
+                                                    <input type="hidden" name="wa_klien" value="{{ $proyek->pelanggan && $proyek->pelanggan->pic_telepon ? $proyek->pelanggan->pic_telepon : '' }}">
+                                                    <input type="hidden" name="channel" value="all">
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark px-2 py-1" title="Kirim Notifikasi Tempo">
+                                                        <i class="bi bi-bell-fill"></i>
+                                                    </button>
+                                                </form>
+                                            @endif
+                                            <button type="button" class="btn btn-sm btn-outline-secondary px-2 py-1" title="Edit Tagihan" onclick='openEditInvoiceModal(@json($inv))'>
+                                                <i class="bi bi-pencil-fill text-primary"></i>
                                             </button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                                @if($inv->status_bayar !== 'Lunas' && $inv->status_bayar !== 'Draft' && $inv->status_bayar !== 'Dibatalkan')
-                                                    <li>
-                                                        <form action="{{ route('admin.invoice.notifikasi.kirim', $inv->id_pembayaran) }}" method="POST" onsubmit="return confirm('Kirim notifikasi tempo ke Email & WA mitra?');">
-                                                            @csrf
-                                                            <input type="hidden" name="email_klien" value="{{ $proyek->pelanggan && $proyek->pelanggan->pic_email ? $proyek->pelanggan->pic_email : '' }}">
-                                                            <input type="hidden" name="wa_klien" value="{{ $proyek->pelanggan && $proyek->pelanggan->pic_telepon ? $proyek->pelanggan->pic_telepon : '' }}">
-                                                            <input type="hidden" name="channel" value="all">
-                                                            <button type="submit" class="dropdown-item"><i class="bi bi-bell me-2 text-danger"></i>Kirim Notifikasi</button>
-                                                        </form>
-                                                    </li>
-                                                @endif
-                                                @if($inv->status_bayar === 'Draft')
-                                                    <li>
-                                                        <button type="button" class="dropdown-item" onclick="bukaModalBayar({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', {{ $inv->sisa_tagihan }})">
-                                                            <i class="bi bi-cash me-2 text-success"></i>Catat Bayar
-                                                        </button>
-                                                    </li>
-                                                @endif
-                                                <li>
-                                                    <button type="button" class="dropdown-item" onclick='openEditInvoiceModal(@json($inv))'>
-                                                        <i class="bi bi-pencil me-2 text-primary"></i>Edit Tagihan
-                                                    </button>
-                                                </li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <button type="button" class="dropdown-item text-danger" onclick="openHapusInvoiceModal({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', 'Rp {{ number_format($inv->total_tagihan, 0, ',', '.') }}')">
-                                                        <i class="bi bi-trash me-2"></i>Hapus Tagihan
-                                                    </button>
-                                                </li>
-                                            </ul>
+                                            <button type="button" class="btn btn-sm btn-outline-danger px-2 py-1" title="Hapus Tagihan" onclick="openHapusInvoiceModal({{ $inv->id_pembayaran }}, '{{ $inv->nomor_invoice }}', 'Rp {{ number_format($inv->total_tagihan, 0, ',', '.') }}')">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>

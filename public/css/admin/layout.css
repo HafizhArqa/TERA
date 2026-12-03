@@ -1417,13 +1417,44 @@ body,
 }
 
 .app-content .card,
-.app-content .card-body {
+.app-content .card-body,
+.app-content .card-header {
     min-width: 0;
 }
 
+.tera-table-container,
 .table-responsive {
     -webkit-overflow-scrolling: touch;
     max-width: 100%;
+    overflow-x: auto;
+}
+
+/* Angkat baris tabel saat dropdown terbuka agar tidak bertabrakan dengan baris di bawahnya */
+.tera-floating-table tbody tr.tera-dropdown-open,
+.table tbody tr.tera-dropdown-open {
+    position: relative !important;
+    z-index: 80 !important;
+    transform: none !important;
+}
+
+.tera-floating-table .dropdown-menu.show,
+.table .dropdown-menu.show {
+    z-index: 1060 !important;
+}
+
+@media (max-width: 767.98px) {
+    .app-content .position-relative[style*="min-width"],
+    .app-content .input-group[style*="min-width"],
+    .app-content .form-select[style*="min-width"] {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        width: 100%;
+    }
+
+    .app-content .card-header .d-flex > form,
+    .app-content .card-header .d-flex > .position-relative {
+        max-width: 100% !important;
+    }
 }
 
 @media (max-width: 991.98px) {

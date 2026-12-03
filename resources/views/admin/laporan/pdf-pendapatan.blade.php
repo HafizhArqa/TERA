@@ -24,19 +24,24 @@
         $emptyPadRows   = max(0, $minRows - $printInvoices->count());
     @endphp
 
-    <!-- Screen-Only Action Bar + Optional Single-Contract Filter -->
+    <!-- Screen-Only Action Bar (Tombol Kembali di Pojok Kiri) -->
     <div class="pdf-screen-toolbar">
-        <div class="pdf-toolbar-brand">
-            <span class="pdf-toolbar-logo-bg">
-                <img src="{{ $logoNavyUrl }}" alt="TERA">
-            </span>
-            <div>
-                <div class="pdf-toolbar-title">Pratinjau Cetak PDF — Contract Expenditure &amp; Revenue Report</div>
-                <div class="pdf-toolbar-sub">{{ $reportNo }} &bull; PT. Utama Telekomindo (U-TEL)</div>
+        <div class="pdf-toolbar-left">
+            <a href="{{ route('admin.laporan-pendapatan.index', request()->except('kontrak_id')) }}" class="pdf-btn pdf-btn-outline" style="flex-shrink: 0;">
+                &larr; Kembali
+            </a>
+            <div class="pdf-toolbar-brand">
+                <span class="pdf-toolbar-logo-bg">
+                    <img src="{{ $logoNavyUrl }}" alt="TERA">
+                </span>
+                <div>
+                    <div class="pdf-toolbar-title">Pratinjau Cetak PDF — Contract Expenditure &amp; Revenue Report</div>
+                    <div class="pdf-toolbar-sub">{{ $reportNo }} &bull; PT. Utama Telekomindo (U-TEL)</div>
+                </div>
             </div>
         </div>
         <div class="pdf-toolbar-actions">
-            <form method="GET" action="{{ route('admin.laporan-pendapatan.cetak-pdf') }}" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0;">
+            <form method="GET" action="{{ route('admin.laporan-pendapatan.cetak-pdf') }}" class="pdf-toolbar-filter-form">
                 @if($searchTransaksi !== '')
                     <input type="hidden" name="search_transaksi" value="{{ $searchTransaksi }}">
                 @endif
@@ -76,9 +81,6 @@
                     @endforeach
                 </select>
             </form>
-            <a href="{{ route('admin.laporan-pendapatan.index', request()->except('kontrak_id')) }}" class="pdf-btn pdf-btn-outline">
-                &larr; Kembali
-            </a>
             <button type="button" class="pdf-btn pdf-btn-primary" onclick="window.print()">
                 Cetak / Simpan PDF
             </button>
@@ -127,7 +129,7 @@
             <tr>
                 <td class="utel-meta-label">CLIENT / COMPANY</td>
                 <td class="utel-meta-colon">:</td>
-                <td class="utel-meta-value">{{ $selectedPelanggan?->nama_perusahaan ?? ($selectedKontrak?->pelanggan?->nama_perusahaan ?? 'SELURUH MITRA KORPORAT B2B (DIPISAH PER KLIEN)') }}</td>
+                <td class="utel-meta-value">{{ $selectedPelanggan?->nama_perusahaan ?? ($selectedKontrak?->pelanggan?->nama_perusahaan ?? 'SELURUH MITRA KORPORAT B2B (TERPISAH PER KLIEN)') }}</td>
             </tr>
             <tr>
                 <td class="utel-meta-label">REPORT PERIOD</td>

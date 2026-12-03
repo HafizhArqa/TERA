@@ -46,6 +46,8 @@
     background-color: #f8fafc;
     padding: 0.85rem 1rem 1rem 1rem;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
 }
 
 .pelanggan-table {
@@ -53,7 +55,18 @@
     border-collapse: separate !important;
     border-spacing: 0 6px !important;
     width: 100%;
-    min-width: 1120px;
+    min-width: 1080px;
+}
+
+.pelanggan-table tbody td {
+    overflow: hidden;
+    word-break: break-word;
+}
+
+@media (max-width: 767.98px) {
+    .pelanggan-table-container {
+        padding: 0.65rem 0.6rem 0.85rem;
+    }
 }
 
 .pelanggan-table thead th {

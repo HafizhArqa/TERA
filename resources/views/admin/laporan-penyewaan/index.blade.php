@@ -229,26 +229,86 @@
                 </div>
             </div>
 
-            <!-- Toolbar Filter & Instant Search -->
-            <div class="pt-3 mt-3 border-top d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 no-print">
-                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-                    <span class="small fw-bold text-dark me-2 text-nowrap d-flex align-items-center" style="font-size: 0.78rem;">
-                        <i class="bi bi-funnel-fill text-primary me-1.5"></i>Filter Jadwal:
-                    </span>
-                    <button type="button" class="btn btn-sm btn-primary filter-jadwal-btn active rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center shadow-xs" data-filter="all" style="font-size: 0.76rem;">
-                        <i class="bi bi-grid-fill me-1.5"></i>Semua ({{ $jadwalPaginator->total() }})
-                    </button>
-                    <button type="button" class="btn btn-sm bg-danger-subtle text-danger border border-danger-subtle filter-jadwal-btn rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center" data-filter="action_needed" style="font-size: 0.76rem;">
-                        <i class="bi bi-bell-fill me-1.5"></i>Perlu Tindakan ({{ $countJatuhTempoSegera }})
-                    </button>
-                    <button type="button" class="btn btn-sm bg-success-subtle text-success border border-success-subtle filter-jadwal-btn rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center" data-filter="safe" style="font-size: 0.76rem;">
-                        <i class="bi bi-shield-check me-1.5"></i>Berjalan Lancar
-                    </button>
+            <!-- Filter Periode (Bulanan/Tahunan) & Klien (Seragam dengan Laporan Pendapatan) -->
+            @php
+                $bulanListSewa = [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'];
+            @endphp
+            <form method="GET" action="{{ route('admin.laporan-penyewaan.index') }}#sectionJadwalMitra" class="pt-3 mt-3 border-top d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-2.5 no-print">
+                <input type="hidden" name="kategori_unit" value="{{ $kategoriUnit ?? 'Semua' }}">
+                <input type="hidden" name="status_unit_filter" value="{{ $statusUnitFilter ?? 'Semua' }}">
+                <input type="hidden" name="search_unit" value="{{ $searchUnit ?? '' }}">
+
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-1.5">
+                        <label for="sewaPeriodeMode" class="small fw-bold text-dark text-nowrap mb-0" style="font-size: 0.78rem;">
+                            <i class="bi bi-calendar3 text-primary me-1"></i>Periode:
+                        </label>
+                        <select name="periode_mode" id="sewaPeriodeMode" class="form-select form-select-sm rounded-3 fw-semibold text-secondary shadow-xs" style="font-size: 0.82rem; height: 38px; min-width: 135px; border-color: #cbd5e1;" onchange="this.form.submit()">
+                            <option value="semua" {{ ($periodeMode ?? 'semua') === 'semua' ? 'selected' : '' }}>Semua Periode</option>
+                            <option value="bulanan" {{ ($periodeMode ?? '') === 'bulanan' ? 'selected' : '' }}>Per Bulan</option>
+                            <option value="tahunan" {{ ($periodeMode ?? '') === 'tahunan' ? 'selected' : '' }}>Per Tahun</option>
+                        </select>
+                    </div>
+
+                    @if(($periodeMode ?? 'semua') === 'bulanan')
+                        <select name="bulan" class="form-select form-select-sm rounded-3 fw-semibold text-secondary shadow-xs" style="font-size: 0.82rem; height: 38px; min-width: 120px; border-color: #cbd5e1;" onchange="this.form.submit()" aria-label="Bulan">
+                            @foreach($bulanListSewa as $bNum => $bNama)
+                                <option value="{{ $bNum }}" {{ (int) ($selectedBulan ?? now()->month) === $bNum ? 'selected' : '' }}>{{ $bNama }}</option>
+                            @endforeach
+                        </select>
+                    @endif
+
+                    @if(in_array($periodeMode ?? 'semua', ['bulanan', 'tahunan'], true))
+                        <select name="tahun" class="form-select form-select-sm rounded-3 fw-semibold text-secondary shadow-xs" style="font-size: 0.82rem; height: 38px; min-width: 92px; border-color: #cbd5e1;" onchange="this.form.submit()" aria-label="Tahun">
+                            @foreach($daftarTahun ?? [now()->year] as $th)
+                                <option value="{{ $th }}" {{ (int) ($selectedTahun ?? now()->year) === (int) $th ? 'selected' : '' }}>{{ $th }}</option>
+                            @endforeach
+                        </select>
+                    @endif
+
+                    <div class="d-flex align-items-center gap-1.5">
+                        <label for="sewaPelangganFilter" class="small fw-bold text-dark text-nowrap mb-0" style="font-size: 0.78rem;">
+                            <i class="bi bi-building text-primary me-1"></i>Klien:
+                        </label>
+                        <select name="pelanggan_id" id="sewaPelangganFilter" class="form-select form-select-sm rounded-3 fw-semibold text-secondary shadow-xs" style="font-size: 0.82rem; height: 38px; min-width: 185px; border-color: #cbd5e1;" onchange="this.form.submit()">
+                            <option value="">Keseluruhan (Semua Klien)</option>
+                            @foreach($daftarPelanggan ?? [] as $pelOpt)
+                                <option value="{{ $pelOpt->id_pelanggan }}" {{ (int) ($selectedPelangganId ?? 0) === (int) $pelOpt->id_pelanggan ? 'selected' : '' }}>
+                                    Per Klien: {{ $pelOpt->nama_perusahaan }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    @if(($periodeMode ?? 'semua') !== 'semua' || !empty($selectedPelangganId))
+                        <a href="{{ route('admin.laporan-penyewaan.index') }}#sectionJadwalMitra" class="btn btn-outline-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center" style="height: 38px;" title="Reset Filter Periode & Klien">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    @endif
                 </div>
-                <div class="position-relative ms-md-auto" style="min-width: 290px;">
-                    <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
-                    <input type="text" id="searchJadwalMitra" class="form-control rounded-3 ps-5" placeholder="Cari Mitra PT, PIC, atau No Kontrak..." style="font-size: 0.84rem; height: 38px; border-color: #cbd5e1;">
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="position-relative flex-grow-1" style="min-width: 240px;">
+                        <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
+                        <input type="text" id="searchJadwalMitra" class="form-control rounded-3 ps-5" placeholder="Cari Mitra PT, PIC, atau No Kontrak..." style="font-size: 0.84rem; height: 38px; border-color: #cbd5e1;">
+                    </div>
                 </div>
+            </form>
+
+            <!-- Status Pills Filter -->
+            <div class="pt-3 mt-2 d-flex align-items-center flex-wrap no-print" style="gap: 8px;">
+                <span class="small fw-bold text-dark me-1 text-nowrap d-flex align-items-center" style="font-size: 0.78rem;">
+                    <i class="bi bi-funnel-fill text-primary me-1.5"></i>Status Tempo:
+                </span>
+                <button type="button" class="btn btn-sm btn-primary filter-jadwal-btn active rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center shadow-xs" data-filter="all" style="font-size: 0.76rem;">
+                    <i class="bi bi-grid-fill me-1.5"></i>Semua ({{ $jadwalPaginator->total() }})
+                </button>
+                <button type="button" class="btn btn-sm bg-danger-subtle text-danger border border-danger-subtle filter-jadwal-btn rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center" data-filter="action_needed" style="font-size: 0.76rem;">
+                    <i class="bi bi-bell-fill me-1.5"></i>Perlu Tindakan ({{ $countJatuhTempoSegera }})
+                </button>
+                <button type="button" class="btn btn-sm bg-success-subtle text-success border border-success-subtle filter-jadwal-btn rounded-pill px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center" data-filter="safe" style="font-size: 0.76rem;">
+                    <i class="bi bi-shield-check me-1.5"></i>Berjalan Lancar
+                </button>
             </div>
         </header>
 

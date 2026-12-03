@@ -472,3 +472,78 @@ test('legacy admin@tera.com in existing database is auto-migrated to admin.utel@
     expect(User::where('email', 'admin@tera.com')->exists())->toBeFalse();
 });
 
+test('remember me sets persistent remember_token cookie and penyewaan report supports monthly/yearly client filters with left-aligned PDF back button', function () {
+    $admin = User::updateOrCreate(
+        ['email' => 'admin.utel@tera.com'],
+        [
+            'username'              => 'admin',
+            'nama'                  => 'Admin UTEL',
+            'password'              => Hash::make('RememberPass#2026'),
+            'role'                  => 'Admin',
+            'failed_login_attempts' => 0,
+            'login_locked_until'    => null,
+            'lockout_count'         => 0,
+        ]
+    );
+
+    $loginRes = $this->post('/login', [
+        'login'    => 'admin.utel@tera.com',
+        'password' => 'RememberPass#2026',
+        'remember' => '1',
+    ]);
+    $loginRes->assertRedirect(route('admin.dashboard'));
+    expect($admin->fresh()->remember_token)->not->toBeEmpty();
+    $cookieNames = collect($loginRes->headers->getCookies())->map(fn ($c) => $c->getName())->all();
+    $hasRememberCookie = collect($cookieNames)->contains(fn ($n) => str_starts_with($n, 'remember_web_'));
+    expect($hasRememberCookie)->toBeTrue();
+
+    // Cek Laporan Penyewaan mendukung filter Bulanan/Tahunan & Klien + tombol Kembali di kiri pada PDF
+    $pel = Pelanggan::create([
+        'nama_perusahaan' => 'PT Penyewaan Filter Jaya',
+        'pic_nama'        => 'Budi',
+        'pic_telepon'     => '081233334444',
+        'pic_email'       => 'budi@penyewaan.test',
+        'status_aktif'    => 'Aktif',
+    ]);
+    KontrakSewa::create([
+        'id_pelanggan'     => $pel->id_pelanggan,
+        'nomor_kontrak'    => 'TERA/KONT/202612/6101',
+        'tipe_transaksi'   => 'Sewa',
+        'judul_proyek'     => 'Sewa Radio Site A',
+        'tgl_mulai'        => now()->startOfMonth(),
+        'tgl_selesai'      => now()->addMonths(12),
+        'durasi_tahun'     => 1,
+        'durasi_bulan'     => 12,
+        'nilai_kontrak'    => 24000000,
+        'angsuran_bulanan' => 2000000,
+        'status_kontrak'   => 'Aktif',
+    ]);
+
+    $webSewa = $this->actingAs($admin)->get(route('admin.laporan-penyewaan.index', [
+        'periode_mode' => 'bulanan',
+        'bulan'        => now()->month,
+        'tahun'        => now()->year,
+        'pelanggan_id' => $pel->id_pelanggan,
+    ]));
+    $webSewa->assertOk()->assertSee('PT Penyewaan Filter Jaya');
+
+    $pdfSewa = $this->actingAs($admin)->get(route('admin.laporan-penyewaan.cetak-pdf', [
+        'periode_mode' => 'bulanan',
+        'bulan'        => now()->month,
+        'tahun'        => now()->year,
+        'pelanggan_id' => $pel->id_pelanggan,
+    ]));
+    $pdfSewa->assertOk()
+        ->assertSee('pdf-toolbar-left')
+        ->assertSee('PT Penyewaan Filter Jaya');
+
+    // Cek Laporan Pendapatan menggunakan istilah "Terpisah" (bukan "Dipisah") dan tombol Kembali di kiri
+    $webPend = $this->actingAs($admin)->get(route('admin.laporan-pendapatan.index'));
+    $webPend->assertOk()->assertDontSee('(Dipisah)');
+
+    $pdfPend = $this->actingAs($admin)->get(route('admin.laporan-pendapatan.cetak-pdf'));
+    $pdfPend->assertOk()
+        ->assertSee('pdf-toolbar-left')
+        ->assertDontSee('DIPISAH PER KLIEN');
+});
+

@@ -447,3 +447,28 @@ test('upload limit rejects images larger than 2MB and monthly/yearly per-client 
         ->assertDontSee('INV/202612/ALPHA01');
 });
 
+test('legacy admin@tera.com in existing database is auto-migrated to admin.utel@tera.com on first login attempt', function () {
+    User::whereIn('email', ['admin@tera.com', 'admin.utel@tera.com'])->delete();
+    User::create([
+        'username' => 'admin',
+        'nama'     => 'Administrator Legacy',
+        'email'    => 'admin@tera.com',
+        'password' => Hash::make('LegacyPass#2026'),
+        'role'     => 'Admin',
+    ]);
+
+    // Reset cache static guard agar mensimulasikan cold start serverless Vercel
+    $ref = new \ReflectionProperty(\App\Services\SchemaCompatibilityService::class, 'checked');
+    $ref->setAccessible(true);
+    $ref->setValue(null, []);
+
+    $res = $this->post('/login', [
+        'login'    => 'admin.utel@tera.com',
+        'password' => 'LegacyPass#2026',
+    ]);
+
+    $res->assertRedirect(route('admin.dashboard'));
+    expect(User::where('email', 'admin.utel@tera.com')->exists())->toBeTrue();
+    expect(User::where('email', 'admin@tera.com')->exists())->toBeFalse();
+});
+

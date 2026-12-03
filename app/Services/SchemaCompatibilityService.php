@@ -42,18 +42,40 @@ class SchemaCompatibilityService
                     }
                 });
             }
+        } catch (\Throwable $e) {
+            // Biarkan fallback berjalan aman tanpa mengganggu request user
+        }
 
-            // Sinkronisasi email admin lama admin@tera.com -> admin.utel@tera.com satu kali secara aman
-            if (config('tera.default_admin_email', 'admin.utel@tera.com') === 'admin.utel@tera.com') {
-                $hasNew = DB::table('users')->whereRaw('LOWER(TRIM(email)) = ?', ['admin.utel@tera.com'])->exists();
-                if (!$hasNew) {
-                    DB::table('users')
-                        ->whereRaw('LOWER(TRIM(email)) = ?', ['admin@tera.com'])
-                        ->update(['email' => 'admin.utel@tera.com', 'updated_at' => now()]);
+        // Blok terpisah: sinkronisasi email admin lama admin@tera.com -> admin.utel@tera.com secara independen & idempoten
+        try {
+            if (!Schema::hasTable('users')) {
+                return;
+            }
+            $targetEmail = strtolower(trim((string) config('tera.default_admin_email', 'admin.utel@tera.com')));
+            if ($targetEmail === '' || $targetEmail === 'admin@tera.com') {
+                $targetEmail = 'admin.utel@tera.com';
+            }
+
+            $hasNew = DB::table('users')->whereRaw('LOWER(TRIM(email)) = ?', [$targetEmail])->exists();
+            if (!$hasNew) {
+                $updated = DB::table('users')
+                    ->whereRaw('LOWER(TRIM(email)) = ?', ['admin@tera.com'])
+                    ->update(['email' => $targetEmail, 'updated_at' => now()]);
+
+                if ($updated === 0) {
+                    $adminByUsername = DB::table('users')
+                        ->whereRaw('LOWER(TRIM(username)) = ?', ['admin'])
+                        ->whereRaw('LOWER(TRIM(role)) = ?', ['admin'])
+                        ->first();
+                    if ($adminByUsername) {
+                        DB::table('users')
+                            ->where('id_user', $adminByUsername->id_user)
+                            ->update(['email' => $targetEmail, 'updated_at' => now()]);
+                    }
                 }
             }
         } catch (\Throwable $e) {
-            // Biarkan fallback berjalan aman tanpa mengganggu request user
+            // Safe ignore
         }
     }
 

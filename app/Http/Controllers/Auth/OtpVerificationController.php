@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\VerifyOtpRequest;
 use App\Mail\OtpMail;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,8 +28,24 @@ class OtpVerificationController extends Controller
             session(['otp_email' => $email]);
         }
 
+        $deliveryDisplay = $email;
+        $isRoutedRecovery = false;
+
+        if ($email !== '') {
+            $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+            if ($user) {
+                $deliveryEmail = $user->resolvePasswordResetDeliveryEmail();
+                if ($deliveryEmail !== strtolower(trim((string) $user->email))) {
+                    $isRoutedRecovery = true;
+                    $deliveryDisplay = User::maskEmailForDisplay($deliveryEmail);
+                }
+            }
+        }
+
         return view('auth.verify-otp', [
-            'email' => $email,
+            'email'            => $email,
+            'deliveryDisplay'  => $deliveryDisplay,
+            'isRoutedRecovery' => $isRoutedRecovery,
         ]);
     }
 
@@ -115,13 +132,21 @@ class OtpVerificationController extends Controller
         }
 
         $cleanEmail = strtolower(trim((string) $email));
-        $user = \App\Models\User::whereRaw('LOWER(email) = ?', [$cleanEmail])->first();
+        $user = User::whereRaw('LOWER(email) = ?', [$cleanEmail])->first();
+
+        if (!$user) {
+            $recoveryEmail = strtolower(trim((string) config('tera.admin_recovery_email', 'pt.utama@ymail.com')));
+            if ($recoveryEmail !== '' && $cleanEmail === $recoveryEmail) {
+                $user = User::whereRaw('LOWER(role) = ?', ['admin'])->orderBy('id_user')->first();
+            }
+        }
 
         if (!$user) {
             return redirect()->route('password.request')
                 ->withErrors(['email' => "Alamat email \"{$cleanEmail}\" belum terdaftar di database TERA."]);
         }
         $email = strtolower(trim((string) $user->email));
+        $deliveryEmail = $user->resolvePasswordResetDeliveryEmail();
 
         // Generate OTP baru
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
@@ -145,13 +170,21 @@ class OtpVerificationController extends Controller
         session(['otp_email' => $email]);
 
         try {
-            Mail::to($email)->send(new OtpMail($otp, $email));
+            Mail::to($deliveryEmail)->send(new OtpMail($otp, $email));
         } catch (\Throwable $e) {
-            Log::error('Gagal mengirim ulang email OTP reset password', ['email' => $email, 'error' => $e->getMessage()]);
+            Log::error('Gagal mengirim ulang email OTP reset password', [
+                'account_email'  => $email,
+                'delivery_email' => $deliveryEmail,
+                'error'          => $e->getMessage(),
+            ]);
             return back()->withErrors(['email' => 'Gagal mengirim ulang kode OTP. Silakan coba beberapa saat lagi atau hubungi Admin TERA.']);
         }
 
+        $statusMessage = $deliveryEmail !== $email
+            ? 'Kode OTP baru telah dikirim ke email pemulihan PT (' . User::maskEmailForDisplay($deliveryEmail) . ').'
+            : 'Kode OTP baru telah dikirim ke email Anda.';
+
         return redirect()->route('otp.verify.form', ['email' => $email])
-            ->with('status', 'Kode OTP baru telah dikirim ke email Anda.');
+            ->with('status', $statusMessage);
     }
 }

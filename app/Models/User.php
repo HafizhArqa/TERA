@@ -73,6 +73,48 @@ class User extends Authenticatable
         return strtolower($this->role) === 'pelanggan';
     }
 
+    /**
+     * Tentukan alamat email tujuan pengiriman OTP reset password.
+     * Untuk akun Admin dengan email internal (@tera.com / default_admin_email),
+     * OTP otomatis diarahkan ke email aktif PT Utama Telekomindo (pt.utama@ymail.com).
+     */
+    public function resolvePasswordResetDeliveryEmail(): string
+    {
+        $accountEmail = strtolower(trim((string) $this->email));
+
+        if ($this->isAdmin()) {
+            $defaultAdminEmail = strtolower(trim((string) config('tera.default_admin_email', 'admin.utel@tera.com')));
+            $recoveryEmail = strtolower(trim((string) config('tera.admin_recovery_email', 'pt.utama@ymail.com')));
+            $isInternalDomain = str_ends_with($accountEmail, '@tera.com')
+                || str_ends_with($accountEmail, '@tera.local')
+                || $accountEmail === $defaultAdminEmail;
+
+            if ($isInternalDomain && filter_var($recoveryEmail, FILTER_VALIDATE_EMAIL)) {
+                return $recoveryEmail;
+            }
+        }
+
+        return $accountEmail;
+    }
+
+    /**
+     * Samarkan alamat email untuk ditampilkan secara aman di layar OTP (mis. pt.***@ymail.com).
+     */
+    public static function maskEmailForDisplay(string $email): string
+    {
+        $clean = strtolower(trim($email));
+        if (!str_contains($clean, '@')) {
+            return $clean;
+        }
+
+        [$local, $domain] = explode('@', $clean, 2);
+        if (strlen($local) <= 2) {
+            return substr($local, 0, 1) . '***@' . $domain;
+        }
+
+        return substr($local, 0, 2) . '***@' . $domain;
+    }
+
     
     public function getDisplayNameAttribute(): string
     {

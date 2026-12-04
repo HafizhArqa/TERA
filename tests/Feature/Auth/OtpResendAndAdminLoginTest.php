@@ -250,4 +250,126 @@ class OtpResendAndAdminLoginTest extends TestCase
         $this->assertSame('Session Ended', $session->get('status_title'));
         $this->assertNull($session->get('error'));
     }
+
+    public function test_admin_forgot_password_and_resend_route_otp_to_company_email_and_complete_reset(): void
+    {
+        Mail::fake();
+        config(['tera.admin_recovery_email' => 'pt.utama@ymail.com']);
+
+        $admin = User::updateOrCreate(
+            ['username' => 'admin'],
+            [
+                'email'    => 'admin.utel@tera.com',
+                'nama'     => 'Administrator UTEL',
+                'password' => Hash::make('OldAdminPass#2026'),
+                'role'     => 'Admin',
+            ]
+        );
+        // Simulasikan admin sedang terkunci setelah salah password 3x
+        $admin->forceFill([
+            'failed_login_attempts' => 3,
+            'login_locked_until'    => now()->addHours(2),
+            'lockout_count'         => 1,
+        ])->save();
+
+        // 1. Minta OTP reset password memakai admin.utel@tera.com
+        $capturedOtp = null;
+        $requestRes = $this->post('/forgot-password', [
+            'email' => 'admin.utel@tera.com',
+        ]);
+
+        $requestRes->assertRedirect(route('otp.verify.form', ['email' => 'admin.utel@tera.com']));
+        $requestRes->assertSessionHas('status');
+        $this->assertStringContainsString('pt***@ymail.com', (string) session('status'));
+
+        Mail::assertSent(OtpMail::class, function (OtpMail $mail) use (&$capturedOtp) {
+            $capturedOtp = $mail->otp;
+            return $mail->hasTo('pt.utama@ymail.com')
+                && !$mail->hasTo('admin.utel@tera.com')
+                && $mail->email === 'admin.utel@tera.com';
+        });
+        $this->assertNotNull($capturedOtp);
+
+        // 2. Halaman verifikasi OTP menampilkan tujuan email PT tersamar, bukan membocorkan alamat penuh
+        $verifyPage = $this->get(route('otp.verify.form', ['email' => 'admin.utel@tera.com']));
+        $verifyPage->assertOk();
+        $verifyPage->assertSee('pt***@ymail.com');
+        $verifyPage->assertDontSee('pt.utama@ymail.com');
+
+        // 3. Kirim ulang OTP juga masuk ke pt.utama@ymail.com
+        $resentOtp = null;
+        $resendRes = $this->post('/verify-otp/resend', [
+            'email' => 'admin.utel@tera.com',
+        ]);
+        $resendRes->assertRedirect(route('otp.verify.form', ['email' => 'admin.utel@tera.com']));
+
+        Mail::assertSent(OtpMail::class, 2);
+        Mail::assertSent(OtpMail::class, function (OtpMail $mail) use (&$resentOtp, $capturedOtp) {
+            if ($mail->otp !== $capturedOtp) {
+                $resentOtp = $mail->otp;
+            }
+            return $mail->hasTo('pt.utama@ymail.com') && $mail->email === 'admin.utel@tera.com';
+        });
+        $activeOtp = $resentOtp ?: $capturedOtp;
+
+        // 4. Verifikasi OTP -> dapat token reset -> simpan password baru & buka kunci lockout
+        $verifyRes = $this->post('/verify-otp', [
+            'email' => 'admin.utel@tera.com',
+            'otp'   => $activeOtp,
+        ]);
+        $verifyRes->assertStatus(302);
+        $location = (string) $verifyRes->headers->get('Location');
+        $this->assertStringContainsString('/reset-password/', $location);
+
+        preg_match('#/reset-password/([^?]+)#', $location, $m);
+        $token = $m[1] ?? '';
+        $this->assertNotSame('', $token);
+
+        $resetRes = $this->post('/reset-password', [
+            'token'                 => $token,
+            'email'                 => 'admin.utel@tera.com',
+            'password'              => 'NewAdminPass#2026',
+            'password_confirmation' => 'NewAdminPass#2026',
+        ]);
+        $resetRes->assertRedirect(route('login'));
+
+        $admin->refresh();
+        $this->assertTrue(Hash::check('NewAdminPass#2026', $admin->password));
+        $this->assertSame(0, (int) $admin->failed_login_attempts);
+        $this->assertNull($admin->login_locked_until);
+
+        // 5. Login langsung berhasil dengan password baru
+        $loginRes = $this->post('/login', [
+            'login'    => 'admin.utel@tera.com',
+            'password' => 'NewAdminPass#2026',
+        ]);
+        $this->assertAuthenticatedAs($admin);
+        $loginRes->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_admin_can_also_trigger_forgot_password_using_company_recovery_email(): void
+    {
+        Mail::fake();
+        config(['tera.admin_recovery_email' => 'pt.utama@ymail.com']);
+
+        User::updateOrCreate(
+            ['username' => 'admin'],
+            [
+                'email'    => 'admin.utel@tera.com',
+                'nama'     => 'Administrator UTEL',
+                'password' => Hash::make('AdminPass#2026'),
+                'role'     => 'Admin',
+            ]
+        );
+
+        $res = $this->post('/forgot-password', [
+            'email' => 'pt.utama@ymail.com',
+        ]);
+
+        $res->assertRedirect(route('otp.verify.form', ['email' => 'admin.utel@tera.com']));
+
+        Mail::assertSent(OtpMail::class, function (OtpMail $mail) {
+            return $mail->hasTo('pt.utama@ymail.com') && $mail->email === 'admin.utel@tera.com';
+        });
+    }
 }

@@ -125,7 +125,7 @@
         <div class="body">
             <div class="greeting">Reset Password</div>
             <p class="desc">
-                Kami menerima permintaan reset password untuk akun yang terhubung dengan alamat email ini.
+                Kami menerima permintaan reset password untuk akun <strong>{{ $email }}</strong>.
                 Gunakan kode OTP berikut untuk melanjutkan proses reset password Anda.
             </p>
 

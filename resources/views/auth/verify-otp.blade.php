@@ -15,10 +15,30 @@
         </div>
         <h1 class="auth-title">Verifikasi OTP</h1>
         <p class="auth-description mb-0">
-            Masukkan kode 6 digit yang telah dikirim ke<br>
-            <strong>{{ $email }}</strong>
+            @if (!empty($isRoutedRecovery))
+                Masukkan kode 6 digit untuk akun <strong>{{ $email }}</strong> yang dikirim ke email pemulihan PT:<br>
+                <strong>{{ $deliveryDisplay }}</strong>
+            @else
+                Masukkan kode 6 digit yang telah dikirim ke<br>
+                <strong>{{ $email }}</strong>
+            @endif
         </p>
     </div>
+
+    <!-- Status Alert -->
+    @if (session('status'))
+        <div class="alert fade show auth-alert auth-alert-success" role="alert">
+            <span class="auth-alert-icon" aria-hidden="true">
+                <i class="bi bi-check-circle-fill"></i>
+            </span>
+            <div class="auth-alert-body">
+                <div class="auth-alert-text">{{ session('status') }}</div>
+            </div>
+            <button type="button" class="auth-alert-close" data-bs-dismiss="alert" aria-label="Tutup">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    @endif
 
     <!-- Error Alert -->
     @if ($errors->any())

@@ -2,6 +2,7 @@
 
 return [
     'admin_email'             => env('ADMIN_EMAIL', 'pt.utama@ymail.com'),
+    'admin_recovery_email'    => strtolower(trim((string) env('TERA_ADMIN_RECOVERY_EMAIL', env('ADMIN_EMAIL', 'pt.utama@ymail.com')))) ?: 'pt.utama@ymail.com',
     'company_email'           => env('COMPANY_EMAIL', 'pt.utama@ymail.com'),
     'company_email_alt'       => env('COMPANY_EMAIL_ALT', 'info@utel.co.id'),
     'company_phone'           => env('COMPANY_PHONE', '+62 815-9507-569'),
